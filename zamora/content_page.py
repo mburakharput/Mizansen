@@ -1,0 +1,416 @@
+"""Content group cards, image review, filing and confirmed recycle actions."""
+import copy
+import os
+from collections import Counter
+from pathlib import Path
+from PySide6.QtCore import Qt,QSize,QUrl
+from PySide6.QtGui import QIcon,QDesktopServices
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
+    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog)
+from . import content_engine as engine
+from . import database
+from . import face_ui
+from .sorting_page import Job
+
+
+class ContentPage(QWidget):
+    def __init__(self,owner):
+        super().__init__(owner)
+        self.owner=owner
+        self.worker=None
+        self.closing=False
+        self.items=[]
+        self.members=[]
+        self.group='review'
+        self.limit=100
+        self.last_journal=None
+        layout=QVBoxLayout(self)
+        title=QLabel('İçeriğine göre akıllı gruplar')
+        title.setObjectName('SectionHeading')
+        layout.addWidget(title)
+        note=QLabel('Bu arşiv eşinizin bakış açısıyla düzenlenir: Kendim, Eşim, Eşimle, Ailem, Arkadaşlar → Yıl → Ay → Etkinlik. Kişileri Tanıt ile örnek yüzler ekleyin, Yüzleri Eşleştir ile önerileri oluşturun. Öneriler onayınızı bekler. İnsanlar bölümünde yalnızca henüz kişi grubuna ayrılmamış fotoğraflar gösterilir.')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        actions=QHBoxLayout()
+        self.scope=QComboBox()
+        self.scope.addItem('Tüm arşivler',None)
+        for aid,name,kind,location in owner.archives:
+            self.scope.addItem(name,aid)
+        self.scope.setCurrentIndex(max(0,self.scope.findData(owner.source_combo.currentData())))
+        self.add=QPushButton('Fotoğraf Klasörü Ekle')
+        self.add.clicked.connect(self.add_folder)
+        self.analyze=QPushButton('Analiz Et / Devam Et')
+        self.analyze.setObjectName('ZamoraPrimary')
+        self.analyze.clicked.connect(self.analyze_scope)
+        self.stop=QPushButton('Durdur')
+        self.stop.clicked.connect(self.stop_job)
+        self.reconcile=QPushButton('Çöp İşlemlerini Güncelle')
+        self.reconcile.clicked.connect(lambda:self.start_job(lambda cancel,progress:engine.reconcile_pending(cancel=cancel,progress=progress),self.reconciled))
+        for widget in (self.scope,self.add,self.analyze,self.stop,self.reconcile):
+            actions.addWidget(widget)
+        layout.addLayout(actions)
+        face_actions=QHBoxLayout()
+        self.face_enroll=QPushButton('Kişileri Tanıt')
+        self.face_enroll.clicked.connect(lambda:face_ui.manage(self))
+        self.face_match=QPushButton('Yüzleri Eşleştir')
+        self.face_match.clicked.connect(lambda:face_ui.identify(self))
+        face_actions.addWidget(self.face_enroll)
+        face_actions.addWidget(self.face_match)
+        face_actions.addStretch()
+        layout.addLayout(face_actions)
+        self.summary=QLabel()
+        self.summary.setWordWrap(True)
+        layout.addWidget(self.summary)
+        splitter=QSplitter(Qt.Orientation.Horizontal)
+        self.groups=QListWidget()
+        self.groups.setMinimumWidth(210)
+        self.groups.setMaximumWidth(300)
+        self.groups.currentItemChanged.connect(self.choose_group)
+        splitter.addWidget(self.groups)
+        right=QWidget()
+        right_layout=QVBoxLayout(right)
+        self.group_title=QLabel()
+        self.group_title.setObjectName('SectionHeading')
+        right_layout.addWidget(self.group_title)
+        self.photos=QListWidget()
+        self.photos.setViewMode(QListWidget.ViewMode.IconMode)
+        self.photos.setResizeMode(QListWidget.ResizeMode.Adjust)
+        self.photos.setMovement(QListWidget.Movement.Static)
+        self.photos.setIconSize(QSize(155,120))
+        self.photos.setGridSize(QSize(185,165))
+        self.photos.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
+        self.photos.setWordWrap(True)
+        self.photos.itemDoubleClicked.connect(owner.open_preview)
+        self.photos.currentItemChanged.connect(self.show_details)
+        right_layout.addWidget(self.photos,1)
+        self.detail=QLabel('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
+        self.detail.setTextFormat(Qt.TextFormat.PlainText)
+        self.detail.setWordWrap(True)
+        right_layout.addWidget(self.detail)
+        self.more=QPushButton('Sonraki 100 fotoğrafı göster')
+        self.more.clicked.connect(self.show_more)
+        right_layout.addWidget(self.more)
+        splitter.addWidget(right)
+        splitter.setSizes([250,1000])
+        layout.addWidget(splitter,1)
+        edits=QHBoxLayout()
+        self.destination=QComboBox()
+        for code,name in engine.GROUPS.items():
+            self.destination.addItem(name,code)
+        self.assign=QPushButton('Seçilenlerin Grubunu Değiştir')
+        self.assign.clicked.connect(self.assign_selected)
+        self.approve=QPushButton('Bu Grubu Onayla')
+        self.approve.clicked.connect(self.approve_group)
+        self.file=QPushButton('Bu Grubu Klasörle')
+        self.file.clicked.connect(self.file_group)
+        for widget in (self.destination,self.assign,self.approve,self.file):
+            edits.addWidget(widget)
+        layout.addLayout(edits)
+        deletes=QHBoxLayout()
+        self.trash=QPushButton('Grubu Sil → Çöp Kutusu')
+        self.trash.setStyleSheet('QPushButton { background: #F3E1DA; color: #813F31; border: 1px solid #E1C6BB; border-radius: 12px; padding: 10px 16px; } QPushButton:hover { background: #EBD0C5; }')
+        self.trash.clicked.connect(self.trash_group)
+        self.trash_selected=QPushButton('Seçilenleri Çöp Kutusuna Taşı')
+        self.trash_selected.clicked.connect(lambda:self.trash_group(selected_only=True))
+        self.open_bin=QPushButton('Çöp Kutusunu Aç')
+        self.open_bin.clicked.connect(self.open_trash)
+        self.restore=QPushButton('Silme İşlemini Geri Al')
+        self.restore.clicked.connect(self.restore_trash)
+        deletes.addWidget(self.trash)
+        deletes.addWidget(self.trash_selected)
+        deletes.addStretch()
+        deletes.addWidget(self.restore)
+        deletes.addWidget(self.open_bin)
+        layout.addLayout(deletes)
+        self.status=QLabel('Henüz analiz yapılmadıysa bir arşiv seçin veya WhatsApp fotoğraf klasörünü ekleyin.')
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.status)
+        self.scope.currentIndexChanged.connect(self.reload)
+        self.reload()
+
+    def busy(self):
+        return self.worker is not None
+
+    def buttons(self):
+        busy=self.busy()
+        for widget in (self.scope,self.add,self.analyze,self.reconcile,self.destination,self.groups,self.face_enroll,self.face_match):
+            widget.setEnabled(not busy)
+        for widget in (self.assign,self.approve,self.file,self.trash,self.trash_selected):
+            widget.setEnabled(not busy and bool(self.members))
+        self.stop.setEnabled(busy)
+        self.restore.setEnabled(not busy)
+
+    def start_job(self,action,handler):
+        if self.busy():
+            return
+        sorting=getattr(self.owner,'sorting_page',None)
+        if self.owner.thread is not None or (sorting is not None and sorting.worker is not None):
+            QMessageBox.information(self,'Arşiv işlemi','Önce devam eden tarama veya tasnif işlemini bitirin.')
+            return
+        self.worker=Job(action,self.owner)
+        self.worker.progress.connect(self.status.setText)
+        self.worker.ready.connect(handler)
+        self.worker.failed.connect(self.failed)
+        self.worker.finished.connect(self.finished)
+        self._states=[(w,w.isEnabled()) for w in (self.owner.source_combo,self.owner.add_button,self.owner.scan_button)]
+        for widget,_ in self._states:
+            widget.setEnabled(False)
+        self.buttons()
+        self.worker.start()
+
+    def finished(self):
+        worker=self.worker
+        self.worker=None
+        worker.deleteLater()
+        for widget,enabled in self._states:
+            widget.setEnabled(enabled)
+        archive=self.owner.current_archive()
+        self.owner.scan_button.setEnabled(bool(archive and archive[2]=='local'))
+        self.buttons()
+        if self.closing:
+            self.owner.close()
+
+    def failed(self,message):
+        self.reload()
+        self.status.setText('İşlem tamamlanamadı: '+message)
+        QMessageBox.warning(self,'Akıllı gruplar',message)
+
+    def stop_job(self):
+        if self.worker:
+            self.worker.cancel.set()
+            self.status.setText('Durdurma istendi. Devam eden görsel/çöp kutusu adımı tamamlanınca duracak; tamamlanan analizler saklanır.')
+
+    def reload(self):
+        self.items=engine.all_items(self.scope.currentData())
+        self.groups.blockSignals(True)
+        self.groups.clear()
+        active=sum(r['state']=='active' for r in self.items)
+        pending=sum(r['state']=='pending_trash' for r in self.items)
+        for code,name in engine.GROUPS.items():
+            members=engine.group_members(self.items,code)
+            item=QListWidgetItem(f'{name}   ·   {len(members)}')
+            item.setData(Qt.ItemDataRole.UserRole,code)
+            cover=next((r.get('thumbnail') for r in members if r.get('thumbnail')),None)
+            if cover:
+                item.setIcon(QIcon(cover))
+            self.groups.addItem(item)
+            if code==self.group:
+                self.groups.setCurrentItem(item)
+        self.groups.blockSignals(False)
+        self.summary.setText(f'{active} analiz edilmiş fotoğraf · {pending} sonucu kontrol edilecek çöp işlemi. Aynı fotoğraf birden fazla etikette görünebilir.')
+        self.show_members()
+
+    def choose_group(self,current,previous=None):
+        if current is not None:
+            self.group=current.data(Qt.ItemDataRole.UserRole)
+            self.limit=100
+            self.show_members()
+
+    def show_members(self):
+        self.members=engine.group_members(self.items,self.group)
+        self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
+        self.photos.clear()
+        self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
+        for row in self.members[:self.limit]:
+            payload=row['payload']
+            record=dict(content_uid=row['uid'],name=payload['name'],path=payload['source'],kind='Fotoğraf',cloud=payload['kind']=='google_drive',
+                source=payload['archive_name'],folder=payload['folder'],size=row['stamp'].get('size',0),date=payload.get('metadata',''),modified_time=row['stamp'].get('modified',''))
+            item=QListWidgetItem(QIcon(row.get('thumbnail') or ''),payload['name'])
+            item.setData(Qt.ItemDataRole.UserRole,record)
+            item.setToolTip(row['reason']+'\n'+payload['archive_name']+'\n'+payload['source'])
+            self.photos.addItem(item)
+        self.more.setEnabled(len(self.members)>self.limit)
+        self.buttons()
+
+    def show_more(self):
+        self.limit+=100
+        self.show_members()
+
+    def show_details(self,current,previous=None):
+        if current is None:
+            return
+        uid=current.data(Qt.ItemDataRole.UserRole)['content_uid']
+        row=next(r for r in self.members if r['uid']==uid)
+        self.detail.setText(('Kullanıcı onaylı' if row['reviewed'] else 'Model önerisi; doğruluk garantisi değildir')+' · '+row['reason']+'\n'+row['payload']['source'])
+
+    def selected_items(self):
+        uids={i.data(Qt.ItemDataRole.UserRole)['content_uid'] for i in self.photos.selectedItems()}
+        return [r for r in self.members if r['uid'] in uids]
+
+    def confirm(self,title,message,yes):
+        box=QMessageBox(QMessageBox.Icon.Question,title,message,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        box.button(QMessageBox.StandardButton.Yes).setText(yes)
+        box.button(QMessageBox.StandardButton.No).setText('Vazgeç')
+        return box.exec()==QMessageBox.StandardButton.Yes
+
+    def analyze_scope(self):
+        scope=self.scope.currentData()
+        self.status.setText('Hızlı yerel görsel model hazırlanıyor…')
+        self.start_job(lambda cancel,progress:face_ui.analyze_contents(scope,cancel,progress),self.analyzed)
+
+    def analyzed(self,result):
+        self.reload()
+        self.status.setText(f"Yeni analiz: {result['analyzed']} · Önceki analiz: {result['cached']} · Hata: {result['failed']}"+(' · Durduruldu; devam edilebilir.' if result['cancelled'] else ' · Analiz tamamlandı.'))
+        if result.get('faces'):
+            face_result=result['faces']
+            self.status.setText(self.status.text()+f" · Yüz işlemi: {face_result['matched']} · Seri önerisi: {face_result.get('series',0)} · Yüz hatası: {len(face_result['errors'])}")
+        self.owner.source_changed()
+
+    def add_folder(self):
+        if self.busy():
+            return
+        folder=QFileDialog.getExistingDirectory(self,'WhatsApp veya başka bir fotoğraf klasörü seçin')
+        if not folder:
+            return
+        root=Path(folder).resolve()
+        matching=next((a for a in database.list_archives() if a[2]=='local' and Path(a[3]).resolve()==root),None)
+        aid=matching[0] if matching else database.add_archive(root.name or 'Fotoğraf klasörü','local',str(root))
+        def action(cancel,progress):
+            from .scanner import scan_archive
+            progress('Klasör taranıyor; orijinal fotoğraflar taşınmıyor…')
+            scan_archive(aid,str(root),lambda n:progress(f'Taranan: {n}'),cancel)
+            if cancel.is_set():
+                return {'analyzed':0,'cached':0,'failed':0,'cancelled':True,'archive_id':aid}
+            result=face_ui.analyze_contents(aid,cancel,progress)
+            result['archive_id']=aid
+            return result
+        self.start_job(action,self.folder_analyzed)
+
+    def folder_analyzed(self,result):
+        self.owner.refresh_sources()
+        self.scope.blockSignals(True)
+        self.scope.clear()
+        self.scope.addItem('Tüm arşivler',None)
+        for aid,name,kind,location in self.owner.archives:
+            self.scope.addItem(name,aid)
+        self.scope.setCurrentIndex(max(0,self.scope.findData(result['archive_id'])))
+        self.scope.blockSignals(False)
+        self.analyzed(result)
+
+    def assign_selected(self):
+        rows=self.selected_items()
+        if not rows:
+            QMessageBox.information(self,'Grubu değiştir','Önce ilgili fotoğrafları seçin.')
+            return
+        engine.assign_group(rows,self.destination.currentData())
+        self.reload()
+
+    def approve_group(self):
+        for row in self.members:
+            row=copy.deepcopy(row)
+            row['reviewed']=True
+            engine.save_item(row)
+        self.reload()
+        self.status.setText('Bu grubun kategori kararları onaylandı. Dosyalar taşınmadı.')
+
+    def file_group(self):
+        if not self.members:
+            return
+        uids={r['uid'] for r in self.members}
+        scope=self.scope.currentData()
+        self.owner.nav_buttons['Tasnif'].click()
+        page=self.owner.sorting_page
+        page.scope.setCurrentIndex(max(0,page.scope.findData(scope)))
+        def action(cancel,progress):
+            plan=engine.sorting.build_plan(scope)
+            plan['rows']=[r for r in plan['rows'] if r['uid'] in uids]
+            return plan
+        page.start_job(action,page.plan_ready)
+
+    def trash_group(self,checked=False,selected_only=False):
+        if self.busy():
+            return
+        rows=self.selected_items() if selected_only else self.members
+        plan=engine.trash_plan(rows,self.group)
+        plan['allow_local_quarantine']=True
+        plan['prefer_local_quarantine']=True
+        if not plan['rows']:
+            return
+        names=Counter(r['payload']['archive_name'] for r in plan['rows'])
+        text=f"{engine.GROUPS[self.group]} grubundan {len(plan['rows'])} fotoğraf çöp kutusuna taşınacak.\n\n"+'\n'.join(f'{name}: {count} dosya' for name,count in names.items())
+        if plan['other_groups']:
+            text+='\n\nAynı dosyalar şu gruplardan da kaybolacak:\n'+'\n'.join(f'{engine.GROUPS[key]}: {count}' for key,count in plan['other_groups'].items())
+        text+='\n\nÖnizlemeleri kontrol edin. Kalıcı silme kullanılmaz. Yerel dosyalar hızlı işlem için doğrudan aynı arşivdeki Zamora Çöp Kutusu klasörüne taşınır; uygulamadan geri alınabilir. Drive dosyaları Drive çöp kutusuna gider.'
+        if not self.confirm('Grubu sil — çöp kutusuna taşı',text,'Çöp Kutusuna Taşı'):
+            return
+        self.start_job(lambda cancel,progress:engine.trash_group(plan,cancel,progress),self.trashed)
+
+    def trashed(self,result):
+        self.last_journal=result['journal']
+        self.reload()
+        self.owner.source_changed()
+        self.status.setText(f"Çöp kutusuna taşınan: {result['trashed']} · Hata: {result['failed']} · Kayıt: {result['journal']}")
+        if result['errors']:
+            QMessageBox.warning(self,'Çöp kutusu sonucu','\n'.join(result['errors'][:10])+'\n\nSonucu belirsiz işlemler için Çöp İşlemlerini Güncelle düğmesini kullanın.')
+
+    def reconciled(self,result):
+        self.reload()
+        self.owner.source_changed()
+        self.status.setText('Çöp kutusu işlem durumları güncellendi.')
+
+    def open_trash(self):
+        choice,ok=QInputDialog.getItem(self,'Çöp kutusu','Açılacak çöp kutusu:',['Zamora Yerel Çöp Kutusu','Windows Geri Dönüşüm Kutusu','Google Drive Çöp Kutusu'],0,False)
+        if ok:
+            if choice.startswith('Windows'):
+                os.startfile('shell:RecycleBinFolder')
+            elif choice.startswith('Google'):
+                QDesktopServices.openUrl(QUrl('https://drive.google.com/drive/u/0/trash'))
+            else:
+                roots=[a for a in database.list_archives() if a[2]=='local' and (Path(a[3])/engine.LOCAL_TRASH).is_dir()]
+                if not roots:
+                    QMessageBox.information(self,'Çöp kutusu','Henüz bir Zamora yerel çöp kutusu oluşturulmadı.')
+                    return
+                name,selected=QInputDialog.getItem(self,'Arşiv seç','Çöp kutusu açılacak arşiv:',[a[1] for a in roots],0,False)
+                if selected:
+                    archive=next(a for a in roots if a[1]==name)
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(archive[3])/engine.LOCAL_TRASH)))
+
+    def restore_trash(self):
+        if self.busy():
+            return
+        path,_=QFileDialog.getOpenFileName(self,'Geri alınacak silme kaydı',self.last_journal or str(engine.REPORTS),'Çöp kutusu kaydı (*.jsonl)')
+        if not path:
+            return
+        try:
+            events=engine.sorting.read_journal(path)
+            uids={r['item']['uid'] for r in events if r.get('type')=='intent'}
+            restored={r['uid'] for r in events if r.get('type')=='restored'}
+            count=len(uids-restored)
+            if not count:
+                raise ValueError('Bu kayıtta geri alınacak silme işlemi yok.')
+        except (OSError,ValueError,KeyError) as exc:
+            self.failed(str(exc))
+            return
+        if not self.confirm('Silme işlemini geri al',f'{count} fotoğraf için geri yükleme denenecek. Dolu hedeflerin üzerine yazılmaz. Zamora yerel çöp kutusu ve Drive desteklenir; Windows sistem çöp kutusundaki dosyalar oradan geri yüklenir.','Geri Yükle'):
+            return
+        self.start_job(lambda cancel,progress:engine.restore_run(path,cancel,progress),self.restored)
+
+    def restored(self,result):
+        self.reload()
+        self.owner.source_changed()
+        self.status.setText(f"Geri yüklenen: {result['restored']} · Hata: {result['failed']}")
+        if result['errors']:
+            QMessageBox.warning(self,'Geri yükleme sonucu','\n'.join(result['errors'][:10]))
+
+
+def install_content(window):
+    button=QPushButton('Akıllı Gruplar')
+    button.setObjectName('NavButton')
+    button.setProperty('active',False)
+    sidebar=window.nav_buttons['Tasnif'].parentWidget()
+    sidebar.layout().insertWidget(sidebar.layout().indexOf(window.nav_buttons['Tasnif']),button)
+    window.nav_buttons['Icerik']=button
+    def open_page():
+        window.album_mode=None
+        window.selected_album=None
+        if not hasattr(window,'content_page'):
+            window.content_page=ContentPage(window)
+            window.content_page_index=window.pages.addWidget(window.content_page)
+        else:
+            window.content_page.reload()
+        window.pages.setCurrentIndex(window.content_page_index)
+        window.set_active_nav('Icerik')
+    button.clicked.connect(open_page)
