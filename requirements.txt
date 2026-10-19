@@ -1,0 +1,15 @@
+PySide6
+Pillow
+requests
+google-api-python-client
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+httplib2
+Send2Trash>=2.1
+pywin32>=312; sys_platform == "win32"
+onnxruntime
+tokenizers
+numpy
+
+opencv-python-headless==5.0.0.93
