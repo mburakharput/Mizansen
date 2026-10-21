@@ -1,1 +1,0 @@
-"""Zamora photo archive application."""
