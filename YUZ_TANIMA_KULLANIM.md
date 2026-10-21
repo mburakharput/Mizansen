@@ -1,6 +1,6 @@
 # Kişileri tanıtma ve yüz eşleştirme
 
-1. Zamora’yı kapatıp Zamora.bat ile yeniden açın. Akıllı Gruplar bölümüne girin.
+1. Mizansen’yı kapatıp Mizansen.bat ile yeniden açın. Akıllı Gruplar bölümüne girin.
 2. Üstten eşinizin telefonundan eklenen arşivi seçin. Kişi tanıtırken tek arşiv seçilmelidir; kayıtlar arşivler arasında karışmaz.
 3. Kişileri Tanıt → Kendim (eşiniz) seçin. Yalnızca eşinizin yüzünün net göründüğü 3–5 farklı fotoğraf seçin. Bir fotoğrafta birden fazla yüz varsa örnek kabul edilmez. Kayıtları daha sonra yeni örneklerle artırabilirsiniz.
 4. Kişileri Tanıt → Eşim (siz) ile sizin net örneklerinizi ekleyin.

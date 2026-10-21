@@ -1,6 +1,6 @@
 # Akıllı Gruplar
 
-Zamora'yı kapatıp `Zamora.bat` ile yeniden açın. Sol menüde **Akıllı Gruplar** bölümüne girin.
+Mizansen'yı kapatıp `Mizansen.bat` ile yeniden açın. Sol menüde **Akıllı Gruplar** bölümüne girin.
 
 ## WhatsApp klasörünü analiz etme
 
@@ -48,17 +48,17 @@ Tarih belirsizliği için mevcut tarih onayı akışı kullanılır. Onaylanmam�
 
 ## Geri yükleme
 
-**Silme İşlemini Geri Al** ile ilgili işlem günlüğünü seçin. Zamora yerel çöp kutusundaki dosyalar ve Drive çöp kutusundaki dosyalar geri yüklenebilir. Eski konum doluysa veya dosya içeriği değişmişse üzerine yazılmaz.
+**Silme İşlemini Geri Al** ile ilgili işlem günlüğünü seçin. Mizansen yerel çöp kutusundaki dosyalar ve Drive çöp kutusundaki dosyalar geri yüklenebilir. Eski konum doluysa veya dosya içeriği değişmişse üzerine yazılmaz.
 
 Windows sistem çöp kutusuna başarıyla gönderilmiş bir dosya, **Çöp Kutusunu Aç → Windows Geri Dönüşüm Kutusu** yoluyla Windows üzerinden geri yüklenir. Ardından **Çöp İşlemlerini Güncelle** düğmesiyle uygulamada tekrar görünür hale gelir.
 
 ## Doğrulama ve sınırlar
 
-İçerik ve tasnif motorları birlikte 34 otomatik kontrolden geçti. Ekrandaki analiz, grup düzeltme, silmeden vazgeçme, çoklu etiket bildirimi, test fotoğrafını yerel çöp kutusuna taşıma, geri alma ve kategoriyle tasnif planı akışı kontrol edildi. Windows yerel çöp API'si bu kısıtlı oturumda işlemi reddetti; gerçek bir tek kullanımlık test fotoğrafının Zamora çöp kutusuna taşınıp içeriği aynı kalacak şekilde geri alınması doğrulandı.
+İçerik ve tasnif motorları birlikte 34 otomatik kontrolden geçti. Ekrandaki analiz, grup düzeltme, silmeden vazgeçme, çoklu etiket bildirimi, test fotoğrafını yerel çöp kutusuna taşıma, geri alma ve kategoriyle tasnif planı akışı kontrol edildi. Windows yerel çöp API'si bu kısıtlı oturumda işlemi reddetti; gerçek bir tek kullanımlık test fotoğrafının Mizansen çöp kutusuna taşınıp içeriği aynı kalacak şekilde geri alınması doğrulandı.
 
 Yerel görsel model, örnek WhatsApp ekran görselini **Ekran Görüntüleri** olarak sınıflandırdı. Bu yalnızca bir işlev kontrolüdür; geniş veri kümesiyle doğruluk ölçümü yapılmadı. Canlı Google Drive silme/geri alma yapılmadı; bu yollar taklit hizmetle test edildi. Kullanıcının gerçek fotoğrafları analiz edilmedi, taşınmadı veya silinmedi.
 
-Teknik kaynaklar: `zamora/content_engine.py`, `zamora/content_page.py`. Kayıtlar `content_groups.db` içinde, küçük kapaklar `content_preview_cache/` içinde saklanır. Ana veritabanı ve mevcut erişim dosyaları korunur.
+Teknik kaynaklar: `mizansen/content_engine.py`, `mizansen/content_page.py`. Kayıtlar `content_groups.db` içinde, küçük kapaklar `content_preview_cache/` içinde saklanır. Ana veritabanı ve mevcut erişim dosyaları korunur.
 
 Hızlı analiz [CLIP ONNX modelini](https://huggingface.co/Xenova/clip-vit-base-patch32) ve [ONNX Runtime](https://onnxruntime.ai/docs/api/python/api_summary.html) kullanır. Ayrıntılı model kodu korunmuştur ancak varsayılan analizde çağrılmaz. Çöp kutusu işlemi [Windows geri dönüşüm işaretli dosya işlemini](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-setoperationflags) kullanır.
 

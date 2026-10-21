@@ -1,23 +1,19 @@
-# Devam notu — 20 Ekim 2026
+Mizansen EXE — 22 Ekim 2026
 
-## Çalışan durum
-Windows/PySide6 Zamora uygulaması tek main.py ve zamora paketiyle çalışır. Krem/yeşil arayüz, uygulama içinde fotoğraf önizlemesi, yıl ve etkinlik albümleri, yerel disk/Drive arşivleri mevcut.
+Masaüstündeki Mizansen kısayolu artık dist/Mizansen/Mizansen.exe dosyasını açar. Kök BAT başlatıcıları Yedekler/Mizansen_EXE_TARIH altına taşınmıştır. Kaynak sürüm gerektiğinde python main.py ile çalıştırılabilir. EXE ve _internal destek klasörü birlikte kullanılır. Mevcut kişisel veri yolları korunur.
 
-İçerik analizi yerel CLIP ONNX, yüz eşleştirme yerel YuNet/SFace kullanır. Arşiv bazında kişiler tanıtılır. Eşin telefonuna ait arşivde Kendim=eşi, Eşim=kullanıcı, Eşimle=ikisi; ayrıca Ailem ve Arkadaşlar. Diğer Kişiler ve İncelenecek ayrı tutulur. Kişi grupları İnsanlar bölümünde tekrar gösterilmez.
+# Mizansen — 21 Ekim 2026
 
-Yüzü seçilemeyen kareler için aynı klasör/arşivde en fazla 120 saniye yakınlık ve CLIP görsel benzerliğiyle seri önerisi üretilir. İlk 30 saniyede eşik 0,88; diğerlerinde 0,90. Doğrudan yüz eşleşmesi veya açık kullanıcı onayı dayanak olabilir. Otomatik seri önerileri zincirleme yayılmaz; çelişkiler incelemede kalır. Kimlik ve ilişki görünüşten tahmin edilmez.
+Tek giriş main.py, mevcut mizansen paketi. Açılış Mizansen.bat; eski Mizansen.bat uyumluluk kısayolu. Yeni isim kullanıcı arayüzü, Windows simgesi, başlık ve Mizansen.spec içinde uygulanır. Kişisel veriler yeniden adlandırılmaz.
 
-Gerçek tasnif: Grup / Yıl / Türkçe ay adı / Etkinlik. Etkinlik yoksa Genel. Gruplama ve fiziksel taşıma ayrı onaylardır. Tarih belirsizlikleri ve model önerileri kullanıcı onayı bekler.
+Tam katalogda arama ve sonrasında 24'lü sayfalama; içerik etiketi önbelleği DB/WAL değişince yenilenir. Arama dosya/klasör/tarih/grup temellidir, serbest metin görsel arama değildir. Hayvan grubu kedi/köpek diye kesinleştirilmez; kullanılmayan metin modeli oturumu tutulmaz.
 
-Yerel çöp işlemi doğrudan arşivdeki .zamora_cop_kutusu içine taşır; Drive trashed=True kullanır. Kalıcı silme yok. Günlük, değişiklik kontrolü ve geri alma korunur. Drive taşıma cevabı doğrulama içeriyorsa ek GET yapılmaz.
+Tamamlanan kaynaklar birleşik katalogda da filtrelenir. Tamamlama durumu aynı veri köküne kaydedilir. Kaynak klasör olayları 1,5 saniye gecikmeli kontrol edilir; tam tarama yedeği 5 dakikadır. Katalogdaki alt klasörler izlenir; henüz kataloglanmamış derin klasörlerdeki değişiklikler yedek kontrolde görülür. Tarama, tasnif, geri alma ve içerik işlemi sonrası kontrol istenir.
 
-Son değişiklik: sayısal aylar Türkçe adlara çevrildi. Yerel Camera arşivindeki mevcut ay klasörleri ve iki veritabanındaki yollar güncellendi. Raporlar/ay_klasorleri.json yeniden adlandırma eşlemesini tutar; eski günlüklerin geri alınması bu eşlemeyi kullanır. Bu kişisel rapor GitHub'a yüklenmez; yerelde korunmalıdır.
+Drive videoları diske parça parça, 512 MB üst sınırla indirilir; boyut/sürüm yeniden doğrulanır, iptalde geçici dosya kalkar. Desteklenmeyen video türü hata verir. Yerel/Drive oynatıcı kapandığında dosya kaynağını serbest bırakır. Gerçek Drive servisi ve Windows codec oynatımı bu güncellemede canlı denenmedi.
 
-## Korunacak yerel veriler
-fotoarsiv.db, content_groups.db, face_profiles.db, credentials.json, token*.json, modeller, önbellekler, Raporlar, Yedekler, Arsiv ve orijinal fotoğraflar bu depoya dahil değildir. GitHub kod yedeğidir; fotoğraf/veritabanı yedeği değildir. Aynı bilgisayarda mevcut dosyalar korunarak devam edilmelidir.
+Tarih incelemesi ana görüntüleyiciyi kullanır. İçerik sayfasındaki benzer seri için kullanıcı seçimiyle en net önizleme önerilir: aynı arşiv/klasör/gün, en fazla 120 saniye, CLIP benzerliği en az 0,90. Otomatik silme yok. Manuel gruplar, öneri onayı, fotoğrafları kaynakta tasnif ve günlükle geri alma davranışı korunur.
 
-## Doğrulama
-İçerik/tasnif için 39 kontrol, ay adları/eski günlük uyumluluğu için 18 kontrol geçti. Yüz kaydı ve seri önerisi testleri ile arayüz akışları da ayrı çalıştırıldı. Canlı Drive taşıma/silme yerine taklit hizmet kullanıldı. Testler tests altında geçici görseller kullanır; kişisel fotoğraf ve erişim dosyalarını testlere eklemeyin.
+Kaynaklar RESOURCE_DIR ile, DB/ayar/cache BASE ile çözülür. Rastgele çalışma klasörünün DB'si seçilmez. SQLite katalog bağlantıları bağlamdan çıkarken kapanır. Sıcak krem/yeşil tema, animasyonlu araç çubuğunda da açık/koyu tercihini izler.
 
-## Yarın
-Uygulamayı yeniden açıp Türkçe aylarla katalog/önizleme ve eski tasnifi geri alma akışını kontrol edin. Gerçek arşivde kullanıcı geri bildirimine göre yüz ve seri eşleştirmeyi değerlendirin; eşikleri doğruluk yüzdesi gibi sunmayın. Grup onayı ile gerçek klasörlere taşıma farkını arayüzde daha anlaşılır hale getirmek uygun sonraki iştir. Arayüzü daha fazla geliştirmek sonraya bırakılmıştı.
+Logo: mizansen/assets/mizansen.svg, PNG ve çok boyutlu ICO. Üretim vektör kaynağından Qt ile çizilmiştir. Yeni EXE derlemesi tamamlandı; build_exe.py ve Mizansen.spec hazır. Kişisel veriler Git'e eklenmez.

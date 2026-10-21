@@ -1,5 +1,5 @@
-"""The single supported Zamora entry point."""
-from zamora.app import main
+"""The single supported Mizansen entry point."""
+from mizansen.app import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

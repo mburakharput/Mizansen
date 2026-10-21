@@ -1,33 +1,38 @@
-# Zamora
+# Mizansen
 
-Başlatmak için **Zamora.bat** dosyasını açın. Tek Python giriş noktası `main.py`; uygulama kodu `zamora/` paketindedir. Eski v08–v41 dosyalarını çalıştırmayın.
+Windows için fotoğraf düzenleme, yerel yüz eşleştirme ve kaynakta tasnif uygulaması.
 
-## Yapı
-- `zamora/window.py`: tek pencere sınıfı; katalog, sayfalama, tarih onayları, galeri ve albümler.
-- `zamora/dashboard.py`: sıcak krem/orman yeşili ana sayfa; gerçek katalog sayıları ve mevcut önbellekten kapaklar.
-- `zamora/app.py`: uygulama başlatma ve tema.
-- `zamora/tarih_inceleme.py`: mevcut tarih onaylama aracı; menüden açılır.
-- Veritabanı, erişim dosyaları, `tools/`, önbellekler ve raporlar mevcut konumlarını kullanır.
+![Mizansen](mizansen/assets/mizansen.svg)
 
-## Yedek ve eski araçlar
-Geçiş öncesi kaynaklar, erişim dosyaları ve SQLite tutarlı yedeği: `Yedekler\zamora_oncesi_20261019_230610`.
-Eski kök betikler silinmeden `Arsiv\zamora_oncesi_20261019_230610` klasörüne taşındı. Bunlar tarihsel referanstır; eski başlatıcıları çalıştırmak eski ekranı açar. Bakım araçlarının asılları ve önceki Yedek_v2/Yedekler klasörleri korunur.
+## Windows sürümü
 
-Geri dönmek için uygulamayı kapatın, mevcut kodu ayrı bir klasöre alın ve yedekteki Python dosyalarını köke kopyalayın. Veritabanı geri yüklemesi ancak özellikle gerekiyorsa, uygulama kapalıyken yapılmalıdır; normal kod geri dönüşünde mevcut veritabanını koruyun.
+[Releases](https://github.com/mburakharput/zamora/releases) bölümündeki **Mizansen-Windows-2026.10.22.zip** dosyasını indirin. ZIP'in tamamını bir klasöre çıkarıp **Mizansen.exe** dosyasını açın. `_internal` klasörü EXE ile birlikte kalmalıdır. Kullanım için Python kurulumu gerekmez.
 
-## Doğrulama
-Kopya veritabanında iki kaynak ve birleşik görünüm, yıl/klasör albümleri, galeri sayfalama başlangıcı, arama, ayrıntı seçimi ve ana sayfaya dönüş test edildi. Ağ bağlantısı ve OAuth testlerde kapalıydı; canlı Drive indirme ve gerçek disk taraması çalıştırılmadı. `DOGRULAMA.json` ve `PROJE_ENVANTERI.json` ayrıntıları içerir.
+Paket kişisel fotoğraf, veritabanı veya erişim anahtarı içermez. Yeni bağımsız kurulumun verileri `%LOCALAPPDATA%/Mizansen` altında tutulur. Önceki `%LOCALAPPDATA%/Zamora` kataloğu varsa korunur. Mevcut kaynak kurulumunun `dist/Mizansen` klasöründe çalıştırıldığında o projenin veri kökü kullanılır. `MIZANSEN_DATA_DIR` veri klasörünü açıkça seçmek için kullanılabilir.
 
-Önceki ikinci konsept görseli erişilebilir olmadığı için mevcut Zamora renklerinden yeni yerleşim oluşturuldu. Videolar listelenir; önceki sürümdeki video oynatıcı eksikliği sürer. Tarih inceleme mevcut ayrı pencerede açılır.
+## Fotoğrafları düzenleme
 
-## Otomatik tasnif
-Sol menüde **Fotoğrafları Klasörle**: plan, tarih onayı, aynı arşivde Yıl/Ay/etkinlik düzenine taşıma ve işlem kaydından geri alma. Ayrıntılar için [TASNIF_KULLANIM.md](TASNIF_KULLANIM.md). Gerçek dosyalar yalnızca uygulamadaki plan onayından sonra taşınır.
+Yerel klasörler yalnızca tasnif ve Akıllı Gruplar için açılır; ana arşiv menüsüne ve albümlere alınmaz. Kaynak dosyalar yerinde kalır. Kişi örnekleri arşiv bazında tanıtılır; öneriler kullanıcı onayı bekler. Kendim, Eşim, Eşimle, Ailem ve Arkadaşlar grupları desteklenir. Fiziksel tasnif ayrıca onaylanır ve **Grup / Yıl / Türkçe ay / Etkinlik** düzenini oluşturur. Etkinlik yoksa Genel kullanılır.
 
-## Akıllı içerik grupları
-Sol menüde **Akıllı Gruplar**: yerel görsel modelle içerik önerileri, elle Aile/Arkadaş etiketleri, kategoriye göre tasnif planı, onaylı çöp kutusu işlemi ve geri alma. Ayrıntılar: [AKILLI_GRUPLAR_KULLANIM.md](AKILLI_GRUPLAR_KULLANIM.md).
+Fotoğraf/video önizlemesi aynı pencere içindedir. Drive video önizlemesinin üst sınırı 512 MB'dır. Arama dosya adı, klasör, tarih ve içerik gruplarında tüm seçili kataloğu tarar. Benzer çekim serisinden seçilen kareler için netlik önerisi bulunur. Kalıcı fotoğraf silme yoktur; çöp kutusu, işlem günlüğü ve güvenli geri alma kullanılır.
 
-## GitHub'dan kurulum
+## Kaynak kodundan çalıştırma
 
-Windows üzerinde Python 3.14 ve sanal ortam kullanılmıştır. Önce python -m venv .venv, ardından .venv\Scripts\python.exe -m pip install -r requirements.txt çalıştırın. Modelleri scripts/download_models.py ile kurun. ExifTool dağıtımını tools/exiftool.exe ve destek dosyalarıyla yerel olarak sağlayın. Google Drive için kendi masaüstü OAuth credentials.json dosyanız gerekir; token dosyaları yerelde üretilir. Zamora.bat uygulamayı başlatır.
+Windows üzerinde Python 3.14 kullanılmıştır:
 
-GitHub yalnızca kod, testler, model doğrulama manifestleri ve kullanım belgelerini içerir. Fotoğraflar, veritabanları, yüz kayıtları, erişim bilgileri ve kişisel günlükler yüklenmez. Devam etmek için DEVAM_NOTU.md dosyasını okuyun.
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe scripts/download_models.py
+.venv\Scripts\python.exe main.py
+```
+
+ExifTool dağıtımını `tools/exiftool.exe` ve destek dosyalarıyla yerel olarak sağlayın. Google Drive için kendi masaüstü OAuth `credentials.json` dosyanız gerekir. Token dosyaları yerelde üretilir.
+
+EXE derlemek için `requirements-build.txt` kurup `build_exe.py` çalıştırın. Çıktı `dist/Mizansen/Mizansen.exe` olur. Paket `mizansen/`, tek giriş `main.py` ve derleme ayarı `Mizansen.spec` dosyasıdır.
+
+## Doğrulama ve kişisel veriler
+
+Derlenmiş EXE ayrı deneme veritabanıyla açılıp kapanarak; logo, kaynak/model/ExifTool yolları kontrol edilerek test edildi. İçerik, yüz ve çekim serisi testleri; ana arşiv/işlem kaynağı ayrımı; önizleme, tasnif ve geri alma arayüzü de deneme verileriyle doğrulandı. Canlı Drive ve gerçek fotoğraflarla otomatik taşıma/silme testi yapılmadı.
+
+Fotoğraflar, SQLite veritabanları, yüz vektörleri, OAuth dosyaları, cache ve kişisel işlem günlükleri Git'e dahil edilmez. Model ağırlıkları kaynak deposuna konmaz; model manifestleri ve ilgili lisanslar tutulur.

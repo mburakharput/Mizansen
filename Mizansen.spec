@@ -1,0 +1,91 @@
+# -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
+block_cipher = None
+
+datas = [
+    ('mizansen/assets', 'mizansen/assets'),
+    ('models', 'models'),
+    ('tools', 'tools'),
+]
+
+hiddenimports = [
+    'PySide6.QtMultimedia',
+    'PySide6.QtMultimediaWidgets',
+    'PySide6.QtCore',
+    'PySide6.QtGui',
+    'PySide6.QtWidgets',
+    'onnxruntime',
+    'tokenizers',
+    'cv2',
+    'PIL',
+    'PIL.Image',
+    'PIL.ImageOps',
+    'sqlite3',
+    'send2trash',
+    'googleapiclient',
+    'google.auth',
+    'google_auth_oauthlib',
+    'google_auth_httplib2',
+]
+hiddenimports += collect_submodules('mizansen')
+
+a = Analysis(
+    ['main.py'],
+    pathex=['.'],
+    binaries=[],
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=['tkinter', 'matplotlib', 'scipy', 'IPython'],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+# Resolve Windows ICU against the operating system. PATH may contain Poppler's
+# incompatible ICU, which the dependency scanner otherwise collects for Qt.
+import os
+from pathlib import Path
+from PyInstaller.config import CONF
+a.binaries = [entry for entry in a.binaries
+              if Path(entry[0]).name.lower() not in {'icuuc.dll', 'icuin.dll'}]
+# Compile our own modules from their current sources, bypassing stale analysis
+# bytecode from a previous source snapshot.
+cache = dict(CONF['code_cache'].get(id(a.pure), {}))
+for module, source, kind in a.pure:
+    if module == 'mizansen' or module.startswith('mizansen.'):
+        cache[module] = compile(Path(source).read_text(encoding='utf-8'), str(source), 'exec')
+CONF['code_cache'][id(a.pure)] = cache
+pyz = PYZ(a.pure, name=str(Path(CONF['workpath']) / 'Mizansen-current.pyz'))
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name='Mizansen',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon='mizansen/assets/mizansen.ico',
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name='Mizansen',
+)

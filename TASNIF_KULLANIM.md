@@ -1,6 +1,6 @@
-# Zamora — otomatik fotoğraf tasnifi
+# Mizansen — otomatik fotoğraf tasnifi
 
-Uygulamayı kapatıp `Zamora.bat` ile yeniden açın. Sol menüde **Fotoğrafları Klasörle** bölümüne girin.
+Uygulamayı kapatıp `Mizansen.bat` ile yeniden açın. Sol menüde **Fotoğrafları Klasörle** bölümüne girin.
 
 1. İşlenecek arşivi veya **Tüm arşivler** seçeneğini belirleyin.
 2. **Tasnif Planı Hazırla** düğmesine basın. Bu adım dosya taşımaz ve Google bağlantısı açmaz; mevcut katalogdan plan üretir.
@@ -40,4 +40,4 @@ Mevcut hedef dosyalarının üzerine yazılmaz. Plan içindeki aynı ad çakış
 
 Yerel test dosyaları üzerinde gerçek taşıma/geri alma; dosya çakışmaları; tarih kararları; iptal; değişmiş dosya koruması; yarım kalan günlükten kurtarma; taklit Drive hizmetiyle klasör oluşturma, taşıma ve geri alma kontrol edildi. Gerçek 5.260 kayıtla plan ekranı ve onaydan vazgeçme kontrol edildi. Kullanıcının gerçek fotoğrafları taşınmadı; canlı Drive yazma/OAuth işlemi yapılmadı.
 
-Kaynak modüller: `zamora/sorting_engine.py`, `zamora/sorting_page.py`. Testler: `tests/test_sorting.py`, `tests/test_sorting_workflow.py`.
+Kaynak modüller: `mizansen/sorting_engine.py`, `mizansen/sorting_page.py`. Testler: `tests/test_sorting.py`, `tests/test_sorting_workflow.py`.
