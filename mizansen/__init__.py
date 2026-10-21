@@ -1,0 +1,1 @@
+"""Mizansen photo archive application."""

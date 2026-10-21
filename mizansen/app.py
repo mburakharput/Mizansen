@@ -1,0 +1,92 @@
+import os
+import sys
+from pathlib import Path
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QStyle, QPushButton, QLabel
+from PySide6.QtGui import QFontDatabase, QIcon
+from .window import MizansenWindow
+from .theme import apply_theme, get_current_theme
+
+from .paths import BASE, RESOURCE_DIR
+
+def main():
+    os.chdir(BASE)
+    from .windows_identity import configure_windows_identity
+    configure_windows_identity()
+    app = QApplication(sys.argv)
+    app.setStyle('Fusion')
+    app.setApplicationName('Mizansen')
+    app.setOrganizationName('Mizansen')
+    app.setWindowIcon(QIcon(str(RESOURCE_DIR / 'mizansen' / 'assets' / 'mizansen.ico')))
+    for font in ('segoeui.ttf', 'segoeuib.ttf', 'georgia.ttf'):
+        QFontDatabase.addApplicationFont(str(Path(os.environ.get('WINDIR','C:/Windows')) / 'Fonts' / font))
+    window = MizansenWindow()
+    window.setWindowIcon(app.windowIcon())
+    apply_theme(window)
+    window.setWindowTitle('Mizansen | Anılar düzen içinde')
+    window.resize(1440, 860)
+    window.more_button.setText('Daha fazla göster · 24 medya')
+    window.statusBar().addWidget(window.info, 1)
+
+    # Tema Değiştirici Butonu
+    theme_btn = QPushButton()
+    theme_btn.setObjectName('ThemeToggle')
+    theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    window.theme_toggle_btn = theme_btn
+    current_mode = get_current_theme()
+    theme_btn.setText('☀️ Açık Tema' if current_mode == 'dark' else '🌙 Koyu Tema')
+    def on_toggle():
+        mode = 'light' if get_current_theme() == 'dark' else 'dark'
+        apply_theme(window, mode)
+    theme_btn.clicked.connect(on_toggle)
+    window.statusBar().addPermanentWidget(theme_btn)
+
+    window.info.show()
+    for key, text, icon in [
+        ('Genel Bakis','Genel Bakış', QStyle.StandardPixmap.SP_ComputerIcon),
+        ('Fotograflar','Tüm Fotoğraflar', QStyle.StandardPixmap.SP_FileDialogContentsView),
+        ('Videolar','Videolar', QStyle.StandardPixmap.SP_MediaPlay),
+        ('Yillar','Yıl Albümleri', QStyle.StandardPixmap.SP_DirIcon),
+        ('Etkinlikler','Etkinlikler', QStyle.StandardPixmap.SP_DirOpenIcon),
+        ('Tarih','Tarih İnceleme', QStyle.StandardPixmap.SP_FileDialogDetailedView)]:
+        button = window.nav_buttons[key]
+        button.setText(text)
+        button.setIcon(app.style().standardIcon(icon))
+    for button in window.findChildren(QPushButton):
+        for term, icon in [('Google Drive', QStyle.StandardPixmap.SP_DriveNetIcon), ('Harici Disk', QStyle.StandardPixmap.SP_DriveHDIcon), ('Birleşik Görünüm', QStyle.StandardPixmap.SP_FileDialogListView)]:
+            if term in button.text():
+                button.setText(term)
+                button.setIcon(app.style().standardIcon(icon))
+    for label in window.findChildren(QLabel):
+        if label.text() == 'KUTUPHANE':
+            label.setText('KÜTÜPHANE')
+        elif label.text() == 'ARSIVLER':
+            label.setText('ARŞİVLER')
+    from .toolbar import install_toolbar
+    install_toolbar(window)
+    from .sorting_page import install_sorting
+    install_sorting(window)
+    from .content_page import install_content
+    install_content(window)
+    from .workflow_controls import install_workflow
+    install_workflow(window)
+    window.show()
+    if '--self-test' in sys.argv:
+        import json
+        from PySide6.QtCore import QTimer
+        def finish_self_test():
+            report = dict(name=app.applicationName(), frozen=bool(getattr(sys,'frozen',False)),
+                          data=str(BASE), resources=str(RESOURCE_DIR),
+                          icon=not app.windowIcon().isNull(),
+                          image_model=(RESOURCE_DIR/'models/clip-fast/vision_model_quantized.onnx').is_file(),
+                          face_model=(RESOURCE_DIR/'models/faces/face_recognition_sface_2021dec.onnx').is_file(),
+                          exiftool=(RESOURCE_DIR/'tools/exiftool.exe').is_file(),
+                          old_sources_hidden=all(a[2]!='local' for a in window.archives))
+            path=os.environ.get('MIZANSEN_SELF_TEST_REPORT')
+            if path: Path(path).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+            window.close()
+        QTimer.singleShot(1500,finish_self_test)
+    return app.exec()
+
+if __name__ == '__main__':
+    sys.exit(main())
