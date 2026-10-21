@@ -6,7 +6,7 @@ from PIL import Image
 from test_sorting import SortingTests,FakeDrive
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from zamora import content_engine as e
+from mizansen import content_engine as e
 
 
 class TrashDrive(FakeDrive):
@@ -280,7 +280,7 @@ class ContentTests(unittest.TestCase):
         self.assertFalse(service.nodes['photo']['trashed'])
         self.assertEqual(e.all_items()[0]['state'],'active')
     def test_scanner_ignores_app_trash(self):
-        from zamora.scanner import scan_archive
+        from mizansen.scanner import scan_archive
         source=self.photo()
         self.analyze()
         plan=e.trash_plan(e.all_items(),'screenshots');plan['allow_local_quarantine']=True

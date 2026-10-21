@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from zamora import photo_series as s,faces as f
+from mizansen import photo_series as s,faces as f
 from test_content_groups import ContentTests,e
 
 def frame(uid,clock,label='review',archive=1,folder='photos',reviewed=False):
@@ -107,7 +107,7 @@ class WorkflowTests(unittest.TestCase):
     def test_scene_embedding_cached(self):
         import numpy as np
         self.case.photo();self.case.analyze();item=e.all_items()[0]
-        with patch('zamora.fast_vision.get_classifier') as classifier:
+        with patch('mizansen.fast_vision.get_classifier') as classifier:
             classifier.return_value.embed.return_value=np.array([1.,0.])
             self.assertEqual(s.scene(item).tolist(),[1.,0.])
             self.assertEqual(s.scene(item).tolist(),[1.,0.])

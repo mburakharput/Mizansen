@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from zamora.fast_vision import FastClassifier
+from mizansen.fast_vision import FastClassifier
 scope={}
 exec(Path('test_local_vision.py').read_text(encoding='utf-8').split('start=time.monotonic()')[0],scope)
 samples={'WhatsApp screenshot':scope['buf'].getvalue()}

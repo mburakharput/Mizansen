@@ -4,12 +4,12 @@ from unittest.mock import patch
 os.environ['QT_QPA_PLATFORM']='offscreen'
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from test_content_groups import ContentTests,e
-from zamora import faces
+from mizansen import faces
 from PySide6.QtWidgets import QApplication,QFileDialog,QInputDialog,QMessageBox
 from PySide6.QtTest import QTest
-from zamora.window import ZamoraWindow
-from zamora.sorting_page import install_sorting
-from zamora.content_page import install_content
+from mizansen.window import MizansenWindow
+from mizansen.sorting_page import install_sorting
+from mizansen.content_page import install_content
 
 app=QApplication([])
 case=ContentTests();case.setUp()
@@ -18,8 +18,8 @@ window=None
 try:
     source=case.photo();case.analyze()
     item=e.all_items()[0];item.update(label='people',labels=['people'],reviewed=False);e.save_item(item)
-    ZamoraWindow.start_download=lambda *a:None
-    window=ZamoraWindow();install_sorting(window);install_content(window)
+    MizansenWindow.start_download=lambda *a:None
+    window=MizansenWindow();install_sorting(window);install_content(window)
     window.show();window.nav_buttons['Icerik'].click()
     page=window.content_page
     page.scope.setCurrentIndex(page.scope.findData(1))

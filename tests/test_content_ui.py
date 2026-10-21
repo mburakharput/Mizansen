@@ -7,10 +7,10 @@ from PySide6.QtWidgets import QApplication,QFileDialog
 from PySide6.QtTest import QTest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
-from zamora.window import ZamoraWindow
-from zamora.sorting_page import install_sorting
-from zamora.content_page import install_content
-from zamora.dashboard import THEME
+from mizansen.window import MizansenWindow
+from mizansen.sorting_page import install_sorting
+from mizansen.content_page import install_content
+from mizansen.dashboard import THEME
 
 app=QApplication([])
 for name in ['segoeui.ttf','segoeuib.ttf','georgia.ttf']:
@@ -19,8 +19,8 @@ case=ContentTests()
 case.setUp()
 first=case.photo()
 second=case.photo(name='IMG_20240615_120000.jpg')
-ZamoraWindow.start_download=lambda *a:None
-w=ZamoraWindow()
+MizansenWindow.start_download=lambda *a:None
+w=MizansenWindow()
 w.setStyleSheet(w.styleSheet()+THEME)
 w.resize(1500,930)
 install_sorting(w)
@@ -28,6 +28,7 @@ install_content(w)
 w.show()
 w.nav_buttons['Icerik'].click()
 page=w.content_page
+page.scope.setCurrentIndex(page.scope.findData(1))
 errors=[]
 page.failed=lambda message:errors.append(message)
 def wait(page=page):

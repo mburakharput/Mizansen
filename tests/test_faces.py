@@ -5,7 +5,7 @@ from unittest.mock import patch
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from zamora import faces as f
+from mizansen import faces as f
 from test_content_groups import ContentTests,e
 
 def face(vector,small=False): return {'vector':vector,'small':small}
@@ -100,7 +100,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(e.all_items()[0]['label'],'self')
         self.assertFalse(e.all_items()[0]['reviewed'])
     def test_new_content_automatically_matched_and_cached(self):
-        from zamora.face_ui import analyze_contents
+        from mizansen.face_ui import analyze_contents
         self.case.photo(name='IMG_20240615_120001.jpg')
         with patch.object(e,'ensure_model',return_value='fake'),patch.object(e,'classify',return_value=('people',.9,'Portrait')),patch.object(f,'extract',return_value=[face([1,0,0])]):
             result=analyze_contents(1,threading.Event(),None)

@@ -7,8 +7,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from PySide6.QtWidgets import QApplication, QFileDialog
 from PySide6.QtTest import QTest
-from zamora.window import ZamoraWindow
-from zamora.sorting_page import install_sorting
+from mizansen.window import MizansenWindow
+from mizansen.sorting_page import install_sorting
 
 app=QApplication([])
 case=SortingTests()
@@ -16,8 +16,8 @@ case.setUp()
 source=case.local()
 previous_reports=e.REPORTS
 e.REPORTS=case.temp/'reports'
-ZamoraWindow.start_download=lambda *a:None
-w=ZamoraWindow()
+MizansenWindow.start_download=lambda *a:None
+w=MizansenWindow()
 install_sorting(w)
 w.show()
 w.nav_buttons['Tasnif'].click()
