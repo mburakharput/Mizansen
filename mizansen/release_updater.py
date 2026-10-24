@@ -2,7 +2,10 @@
 import base64,hashlib,json,os,re,subprocess,tempfile,urllib.request,urllib.error
 from pathlib import Path
 from urllib.parse import urlsplit
-import update_signature
+if __package__:
+    from . import update_signature
+else:
+    import update_signature
 
 class UpdateError(RuntimeError): pass
 
