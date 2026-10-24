@@ -6,8 +6,10 @@ AppId=Mizansen.Desktop
 AppName=Mizansen
 AppVersion={#AppVersion}
 AppPublisher=mburakharput
-DefaultDirName={localappdata}\Programs\Mizansen
-PrivilegesRequired=lowest
+DefaultDirName={autopf}\Mizansen
+PrivilegesRequired=admin
+UsePreviousAppDir=no
+DisableDirPage=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
@@ -25,4 +27,4 @@ Source: "..\dist\Mizansen\*"; DestDir: "{app}"; Flags: ignoreversion recursesubd
 [Icons]
 Name: "{autoprograms}\Mizansen"; Filename: "{app}\Mizansen.exe"
 [Run]
-Filename: "{app}\Mizansen.exe"; Description: "{cm:LaunchProgram,Mizansen}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Mizansen.exe"; Description: "{cm:LaunchProgram,Mizansen}"; Flags: nowait postinstall skipifsilent runasoriginaluser
