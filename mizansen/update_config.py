@@ -1,1 +1,1 @@
-CONFIG = {"version":"2026.10.24.2","repository":"mburakharput/uygulama-guncellemeleri","asset_prefix":"Mizansen","publisher_thumbprints":[],"tag_prefix":"Mizansen-v"}
+CONFIG = {'version': '2026.10.24.3', 'repository': 'mburakharput/uygulama-guncellemeleri', 'asset_prefix': 'Mizansen', 'tag_prefix': 'Mizansen-v', 'signing_public_key': '89827de7d64c2802ffc7095d3df77d92c0408090e494f02e98c2a58268fac304'}

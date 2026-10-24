@@ -13,3 +13,5 @@ tokenizers
 numpy
 
 opencv-python-headless==5.0.0.93
+
+PyNaCl==1.6.0
