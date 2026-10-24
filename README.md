@@ -1,38 +1,30 @@
+Mizansen EXE — 22 Ekim 2026
+
+Masaüstündeki Mizansen kısayolu artık dist/Mizansen/Mizansen.exe dosyasını açar. Kök BAT başlatıcıları Yedekler/Mizansen_EXE_TARIH altına taşınmıştır. Kaynak sürüm gerektiğinde python main.py ile çalıştırılabilir. EXE ve _internal destek klasörü birlikte kullanılır. Mevcut kişisel veri yolları korunur.
+
 # Mizansen
 
-Windows için fotoğraf düzenleme, yerel yüz eşleştirme ve kaynakta tasnif uygulaması.
+Fotoğrafları kendi arşivlerinde düzenleyen Windows/PySide6 uygulaması. **Mizansen.bat** ile açılır; tek giriş main.py, kod mizansen paketindedir. Önceki Mizansen.bat aynı açılışa yönlendirir. Eski Lumina.exe güncel değildir.
 
-![Mizansen](mizansen/assets/mizansen.svg)
+Kişiler: Kendim, Eşim, Eşimle, Ailem, Arkadaşlar. Kişi örnekleri arşiv bazında tanıtılır. İçerik ve yüz önerileri onaylanır; belirsizlikler incelemede kalır. Kimlik/ilişki görünüşten tahmin edilmez. Kaynakta fiziksel tasnif ayrı onayla Grup / Yıl / Türkçe ay / Etkinlik düzenini oluşturur. Etkinlik yoksa Genel kullanılır.
 
-## Windows sürümü
+Fotoğraf/video önizlemesi ana pencere içindedir. Drive video indirmesi en fazla 512 MB'dır; codec desteği Windows ortamına bağlıdır. Arama dosya adı, klasör, tarih ve içerik gruplarını tüm seçili katalogda tarar. Serbest metin görsel arama değildir. Aynı çekim serisindeki seçili kareler için netlik önerisi bulunur; otomatik fotoğraf silinmez.
 
-[Releases](https://github.com/mburakharput/zamora/releases) bölümündeki **Mizansen-Windows-2026.10.22.zip** dosyasını indirin. ZIP'in tamamını bir klasöre çıkarıp **Mizansen.exe** dosyasını açın. `_internal` klasörü EXE ile birlikte kalmalıdır. Kullanım için Python kurulumu gerekmez.
+Tamamlanan kaynaklar bekleyen listeden gizlenebilir ve yeniden gösterilebilir. Fotoğraflar uygulamaya yüklenmez. Yeni fotoğrafı görmek için kaynak taramasını yenileyin. Yerel çöp kutusu aynı arşivde .zamora_cop_kutusu dizinidir; Drive kendi çöp kutusunu kullanır. İşlem günlüğünden güvenli geri alma korunur.
 
-Paket kişisel fotoğraf, veritabanı veya erişim anahtarı içermez. Yeni bağımsız kurulumun verileri `%LOCALAPPDATA%/Mizansen` altında tutulur. Önceki `%LOCALAPPDATA%/Zamora` kataloğu varsa korunur. Mevcut kaynak kurulumunun `dist/Mizansen` klasöründe çalıştırıldığında o projenin veri kökü kullanılır. `MIZANSEN_DATA_DIR` veri klasörünü açıkça seçmek için kullanılabilir.
+## Kurulum ve derleme
 
-## Fotoğrafları düzenleme
+Mevcut kurulumda .venv, models ve tools korunur. Yeni kurulum: Python 3.14 ile .venv oluşturun; requirements.txt kurun; scripts/download_models.py ile modelleri indirin. ExifTool dağıtımını tools/exiftool.exe ve destek dosyalarıyla sağlayın. Drive için kendi masaüstü OAuth credentials.json dosyanız gerekir. Kişisel DB, yüz vektörleri, fotoğraflar, token ve önbellekler Git'e girmez.
 
-Yerel klasörler yalnızca tasnif ve Akıllı Gruplar için açılır; ana arşiv menüsüne ve albümlere alınmaz. Kaynak dosyalar yerinde kalır. Kişi örnekleri arşiv bazında tanıtılır; öneriler kullanıcı onayı bekler. Kendim, Eşim, Eşimle, Ailem ve Arkadaşlar grupları desteklenir. Fiziksel tasnif ayrıca onaylanır ve **Grup / Yıl / Türkçe ay / Etkinlik** düzenini oluşturur. Etkinlik yoksa Genel kullanılır.
+EXE derlemesi için requirements-build.txt ve build_exe.py kullanılır; çıktı dist/Mizansen/Mizansen.exe. Model ve araçlar _internal kaynaklarından okunur. Veri dizini kaynak sürümde proje kökü, bağımsız yeni EXE kurulumunda LOCALAPPDATA/Mizansen olur; var olan LOCALAPPDATA/Mizansen kataloğu korunur. MIZANSEN_DATA_DIR açıkça seçilmiş veri klasörünü belirler; eski ZAMORA_DATA_DIR de desteklenir. Çalışma klasöründe rastgele bir DB açılmaz.
 
-Fotoğraf/video önizlemesi aynı pencere içindedir. Drive video önizlemesinin üst sınırı 512 MB'dır. Arama dosya adı, klasör, tarih ve içerik gruplarında tüm seçili kataloğu tarar. Benzer çekim serisinden seçilen kareler için netlik önerisi bulunur. Kalıcı fotoğraf silme yoktur; çöp kutusu, işlem günlüğü ve güvenli geri alma kullanılır.
+Bu güncellemede yeni EXE derlenmedi. Kaynak sürüm, sahte Drive ve deneme arşivleriyle test edildi. Gerçek fotoğraflar taşınmadı; canlı Drive/Windows codec doğrulaması yapılmadı. Düzeltme ve temizlik kuralları için DEVAM_NOTU.md; güncelleyici için KURULUM.md.
 
-## Kaynak kodundan çalıştırma
 
-Windows üzerinde Python 3.14 kullanılmıştır:
+## İşlem kaynakları ve Windows kimliği
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe scripts/download_models.py
-.venv\Scripts\python.exe main.py
-```
+Yerel klasörler yalnızca tasnif ve akıllı gruplama için açılır. Üst arşiv menüsüne, ana sayfa sayımlarına, birleşik arşive ve albümlere alınmaz. Önceki yerel kaynaklar da bu kurala tabidir; dosyalar ve analiz kayıtları korunur. İşlem kaynakları Akıllı Gruplar ve Fotoğrafları Klasörle sayfalarında seçilir. Drive kalıcı arşiv olarak kalır. Tamamlananları göster / İşim Bitti yalnızca işlem sayfalarında bulunur.
 
-ExifTool dağıtımını `tools/exiftool.exe` ve destek dosyalarıyla yerel olarak sağlayın. Google Drive için kendi masaüstü OAuth `credentials.json` dosyanız gerekir. Token dosyaları yerelde üretilir.
+Tek giriş main.py; uygulama kodu mizansen/, açılış Mizansen.bat. Güncelleyici eski zamora klasörü ve Zamora.bat dosyasını yedeğe taşır. Windows için Mizansen.lnk masaüstü kısayolu ve Mizansen.PhotoArchive.Desktop görev çubuğu kimliği kullanılır. Logo mizansen/assets/mizansen.ico dosyasıdır. Mevcut DB adları, eski AppData/Zamora veri yolu, ZAMORA_DATA_DIR uyumluluğu ve .zamora_cop_kutusu geri alma yolları değiştirilmez.
 
-EXE derlemek için `requirements-build.txt` kurup `build_exe.py` çalıştırın. Çıktı `dist/Mizansen/Mizansen.exe` olur. Paket `mizansen/`, tek giriş `main.py` ve derleme ayarı `Mizansen.spec` dosyasıdır.
-
-## Doğrulama ve kişisel veriler
-
-Derlenmiş EXE ayrı deneme veritabanıyla açılıp kapanarak; logo, kaynak/model/ExifTool yolları kontrol edilerek test edildi. İçerik, yüz ve çekim serisi testleri; ana arşiv/işlem kaynağı ayrımı; önizleme, tasnif ve geri alma arayüzü de deneme verileriyle doğrulandı. Canlı Drive ve gerçek fotoğraflarla otomatik taşıma/silme testi yapılmadı.
-
-Fotoğraflar, SQLite veritabanları, yüz vektörleri, OAuth dosyaları, cache ve kişisel işlem günlükleri Git'e dahil edilmez. Model ağırlıkları kaynak deposuna konmaz; model manifestleri ve ilgili lisanslar tutulur.
+Bu güncellemede EXE yeniden derlenmedi; yeni logo Python sürümünün masaüstü/pencere/görev çubuğu simgesine uygulanır. EXE derleme dosyası Mizansen.spec yeni paketi ve aynı logoyu kullanır.
