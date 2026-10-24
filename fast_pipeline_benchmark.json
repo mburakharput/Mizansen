@@ -1,0 +1,8 @@
+{
+  "files": 12,
+  "elapsed_seconds": 2.681,
+  "seconds_per_file_including_startup": 0.223,
+  "model": "clip-fast-v1",
+  "cached": 12,
+  "originals_preserved": true
+}

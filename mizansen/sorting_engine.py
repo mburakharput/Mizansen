@@ -107,7 +107,13 @@ def decide_date(row):
             return str(year),'Yıl onaylı; ay bilinmiyor','İncele'
     if known and proposed and known!=proposed:
         return known.isoformat(),f'Çekim bilgisi {known}; dosya adı {proposed}','Çelişkili'
-    folder_years={int(y) for y in re.findall(r'(?<!\d)((?:19|20)\d{2})(?!\d)', row['folder']) if 1900<=int(y)<=date.today().year}
+    date_folder=row['folder']
+    # Only selected archive folders provide date evidence; enclosing backup or
+    # installation directories can contain unrelated years.
+    if row.get('kind')=='local' and row.get('root'):
+        try: date_folder=str(Path(date_folder).relative_to(Path(row['root']).parent))
+        except ValueError: date_folder=''
+    folder_years={int(y) for y in re.findall(r'(?<!\d)((?:19|20)\d{2})(?!\d)', date_folder) if 1900<=int(y)<=date.today().year}
     candidate=known or proposed
     if candidate and folder_years and candidate.year not in folder_years:
         return candidate.isoformat(),'Klasör yılıyla çelişiyor','Çelişkili'

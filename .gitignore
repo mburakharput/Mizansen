@@ -42,3 +42,13 @@
 !/requirements-build.txt
 !/mizansen/assets/mizansen.png
 !/mizansen/assets/mizansen.ico
+
+!/.github/
+!/.github/**
+!/packaging/
+!/packaging/**
+!/update_tests/
+!/update_tests/*.py
+!/release-config.json
+!/build-dependency.json
+!/RELEASE.md

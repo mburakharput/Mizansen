@@ -70,6 +70,10 @@ def main():
     install_content(window)
     from .workflow_controls import install_workflow
     install_workflow(window)
+    from .update_ui import install_qt
+    from .update_config import CONFIG
+    from . import release_updater
+    window._updater=install_qt(window,CONFIG,release_updater)
     window.show()
     if '--self-test' in sys.argv:
         import json

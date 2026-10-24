@@ -144,7 +144,7 @@ class Repairs(unittest.TestCase):
             profile=root/'profile';prior=Path.cwd()
             try:
                 os.chdir(wrong)
-                with patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(exe/'Mizansen.exe')),patch.object(sys,'_MEIPASS',str(bundle),create=True),patch.dict(os.environ,{'LOCALAPPDATA':str(profile)}):
+                with patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(exe/'Mizansen.exe')),patch.object(sys,'_MEIPASS',str(bundle),create=True),patch.dict(os.environ,{'LOCALAPPDATA':str(profile),'MIZANSEN_DATA_DIR':'','ZAMORA_DATA_DIR':''}):
                     spec=importlib.util.spec_from_file_location('isolated_paths',Path(__file__).parents[1]/'mizansen'/'paths.py')
                     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
                 self.assertEqual(module.BASE,profile/'Mizansen')
