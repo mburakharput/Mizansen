@@ -73,7 +73,7 @@ def main():
     from .update_ui import install_qt
     from .update_config import CONFIG
     from . import release_updater
-    window._updater=install_qt(window,CONFIG,release_updater)
+    window._updater=install_qt(window,CONFIG,release_updater,auto_check=getattr(sys,'frozen',False))
     window.show()
     if '--self-test' in sys.argv:
         import json
