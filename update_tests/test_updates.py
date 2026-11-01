@@ -59,6 +59,28 @@ class Updates(unittest.TestCase):
         del self.release['assets'][2]
         with self.assertRaises(u.UpdateError):u.candidate(self.config,self.release)
     def test_signed_record_accepted(self):self.assertEqual(self.signed()['sha256'],hashlib.sha256(self.body).hexdigest())
+    def test_bridge_trusts_old_and_new_pinned_keys(self):
+        other_seed=bytes(reversed(range(32)))
+        old_key=self.config['signing_public_key']
+        new_key=sign.public_key(other_seed).hex()
+        self.config['additional_signing_public_keys']=[new_key]
+        self.assertEqual(self.signed()['sha256'],hashlib.sha256(self.body).hexdigest())
+        self.assertEqual(self.signed(seed=other_seed)['sha256'],hashlib.sha256(self.body).hexdigest())
+        self.config['additional_signing_public_keys']=[]
+        with self.assertRaises(u.UpdateError): self.signed(seed=other_seed)
+        self.assertEqual(self.config['signing_public_key'],old_key)
+
+    def test_bridge_rejects_unpinned_signer(self):
+        self.config['additional_signing_public_keys']=[sign.public_key(bytes(reversed(range(32)))).hex()]
+        with self.assertRaises(u.UpdateError):
+            self.signed(seed=bytes([44]*32))
+
+    def test_bridge_rejects_malformed_and_duplicate_keys(self):
+        for keys in (['bad'],['00'*32,'00'*32],['AA'*32,'aa'*32],['00'*32]*3,'00'*32):
+            with self.subTest(keys=keys):
+                self.config['additional_signing_public_keys']=keys
+                with self.assertRaises(u.UpdateError): self.signed()
+
     def test_wrong_signing_key_rejected(self):
         with self.assertRaises(u.UpdateError):self.signed(seed=bytes(reversed(range(32))))
     def test_modified_record_rejected(self):
