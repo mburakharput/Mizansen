@@ -74,10 +74,12 @@ if __name__=='__main__':
         # frozen candidate must contain these pinned files in its bundled
         # resource directory as well, otherwise frozen startup cannot find
         # image_model. Stage only manifest-listed, checksum-verified files.
-        from mizansen.model_assets import persistent_dir
+        # Match mizansen.model_assets.persistent_dir without importing the
+        # application package from a directly executed packaging script.
         model_target = ROOT / 'models' / 'clip-fast'
         model_manifest = json.loads((model_target / 'manifest.json').read_text(encoding='utf-8'))
-        model_source = persistent_dir()
+        local_data = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / '.local' / 'share'))
+        model_source = local_data / 'Mizansen' / 'models' / 'clip-fast'
         for name, expected_digest in model_manifest['files'].items():
             source = model_source / name
             if not source.is_file():
