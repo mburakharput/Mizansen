@@ -70,6 +70,15 @@ class GuidedHomeTests(unittest.TestCase):
         window.guided_analysis_button.setEnabled.assert_called_once_with(False)
         window.guided_stop_button.setEnabled.assert_called_once_with(True)
 
+    def test_progress_ignores_uninitialized_mock_history(self):
+        page = Mock()
+        page.busy.return_value = True
+        page.status.text.return_value = "Analiz sürüyor"
+        window = Mock(content_page=page)
+        update_guided_progress(window)
+        window.guided_progress_label.setText.assert_called_once_with(
+            "Analiz çalışıyor: Analiz sürüyor")
+
     def test_stop_uses_existing_cancel_path(self):
         page = Mock()
         page.busy.return_value = True
