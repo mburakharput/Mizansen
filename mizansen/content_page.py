@@ -13,6 +13,16 @@ from . import face_ui
 from .sorting_page import Job
 
 
+def filter_review_rows(rows, pending_only=False, query=''):
+    """Filter the full reviewed set before applying UI pagination."""
+    term=str(query or '').casefold().strip()
+    return [row for row in rows
+            if (not pending_only or not row.get('reviewed', False))
+            and (not term or
+                 term in str(row.get('payload',{}).get('name','')).casefold() or
+                 term in str(row.get('payload',{}).get('folder','')).casefold())]
+
+
 class ContentPage(QWidget):
     def __init__(self,owner):
         super().__init__(owner)
@@ -243,14 +253,9 @@ class ContentPage(QWidget):
         self.show_members()
 
     def show_members(self):
-        self.members=engine.group_members(self.items,self.group)
-        if self.pending_only:
-            self.members=[row for row in self.members if not row['reviewed']]
-        if self.review_search:
-            term=self.review_search
-            self.members=[row for row in self.members
-                          if term in str(row['payload'].get('name','')).casefold()
-                          or term in str(row['payload'].get('folder','')).casefold()]
+        self.members=filter_review_rows(
+            engine.group_members(self.items,self.group),
+            self.pending_only, self.review_search)
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
