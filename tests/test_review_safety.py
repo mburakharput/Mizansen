@@ -12,6 +12,13 @@ class ReviewSafetyTests(unittest.TestCase):
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
 
+    def test_review_search_resets_paging(self):
+        page=Mock()
+        ContentPage.filter_search(page,"  TATİL ")
+        self.assertEqual(page.review_search,"tatil")
+        self.assertEqual(page.limit,100)
+        page.show_members.assert_called_once()
+
     def test_group_approval_requires_confirmation(self):
         page=Mock()
         page.busy.return_value=False
