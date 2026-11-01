@@ -82,7 +82,7 @@ def update_guided_progress(window):
             history.append(entry)
             output = getattr(window, "guided_history_label", None)
             if output is not None:
-                output.setText("\\n".join(reversed(history)))
+                output.setText(chr(10).join(reversed(history)))
     action = getattr(window, "guided_analysis_button", None)
     if action is not None:
         action.setEnabled(not active)
