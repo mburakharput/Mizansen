@@ -4,5 +4,8 @@
   "asset_prefix": "Mizansen",
   "tag_prefix": "Mizansen-v",
   "signing_public_key": "89827de7d64c2802ffc7095d3df77d92c0408090e494f02e98c2a58268fac304",
-  "install_scope": "machine"
+  "install_scope": "machine",
+  "additional_signing_public_keys": [
+    "3586016b32cf960e9754c886d60625f6c9bd11e1ca1af3798fe42b71ca924a2a"
+  ]
 }
