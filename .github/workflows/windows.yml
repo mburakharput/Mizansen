@@ -32,7 +32,7 @@ jobs:
       - name: Prepare reviewed helper tools
         run: python -c "import runpy; runpy.run_path('packaging/build_windows.py')['dependency']()"
       - name: Obtain pinned models
-        run: python scripts/download_models.py
+        run: python -m scripts.download_models
       - name: Application regression tests
         run: python packaging/run_tests.py
       - name: Build candidate installer

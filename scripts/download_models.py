@@ -6,6 +6,7 @@ from pathlib import Path
 import requests
 
 ROOT=Path(__file__).resolve().parents[1]/'models'
+from mizansen.model_assets import persistent_dir
 
 def download(url,target,digest):
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()==digest:
@@ -17,12 +18,15 @@ def download(url,target,digest):
         with temporary.open('wb') as handle:
             for chunk in reply.iter_content(1024*1024):
                 if chunk: checksum.update(chunk);handle.write(chunk)
-    if checksum.hexdigest()!=digest: raise RuntimeError('Checksum mismatch: '+target.name)
+    if checksum.hexdigest()!=digest:
+        temporary.unlink(missing_ok=True)
+        raise RuntimeError('Checksum mismatch: '+target.name)
     os.replace(temporary,target)
     print('Installed:',target.name)
 
 def main():
-    clip=ROOT/'clip-fast';manifest=json.loads((clip/'manifest.json').read_text(encoding='utf-8'))
+    clip=persistent_dir();clip.mkdir(parents=True,exist_ok=True)
+    manifest=json.loads((ROOT/'clip-fast'/'manifest.json').read_text(encoding='utf-8'))
     for name,digest in manifest['files'].items():
         folder='onnx/' if name.endswith('.onnx') else ''
         download(f"https://huggingface.co/{manifest['repo']}/resolve/{manifest['revision']}/{folder}{name}",clip/name,digest)

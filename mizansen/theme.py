@@ -150,7 +150,7 @@ QPushButton#ThemeToggle {
 }
 
 /* Tablolar ve Listeler */
-QTableView, QListWidget, QTreeWidget {
+QTableView, QListWidget, QTreeWidget, QTextEdit {
     background: #FFFCF7;
     color: #253D35;
     border: 1px solid #E5DFD3;
@@ -216,6 +216,103 @@ QComboBox::down-arrow {
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
     border-top: 5px solid #64748B;
+}
+
+
+/* Yönlendirmeli ana ekran */
+QFrame#GuidedWorkflow {
+    background: #FFFCF7;
+    border: 1px solid #E7DFD2;
+    border-radius: 16px;
+}
+QFrame#GuidedWorkflow QLabel {
+    color: #253D35;
+}
+QLabel#GuidedWorkflowHeading {
+    color: #253D35;
+    font-size: 15pt;
+    font-weight: 700;
+}
+QLabel#GuidedWorkflowDescription, QLabel#GuidedWorkflowMeta {
+    color: #5B6B65;
+}
+QLabel#GuidedWorkflowStatus {
+    color: #253D35;
+    font-weight: 600;
+}
+QLabel#GuidedHistory {
+    color: #64748B;
+    background: #F7F4ED;
+    border: 1px solid #E7DFD2;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+QComboBox#GuidedSourceSelector {
+    background: #FFFCF7;
+}
+QPushButton#GuidedStep {
+    background: #F0E2D3;
+    color: #284E43;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    text-align: left;
+    font-weight: 600;
+}
+QPushButton#GuidedStep:hover {
+    background: #E6D4BC;
+}
+QPushButton#GuidedStep:disabled {
+    background: #E9E2DA;
+    color: #8A8F8C;
+}
+
+QPushButton#GuidedAnalyzeAction {
+    background: #2F6F5B;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 15px;
+    font-weight: 700;
+}
+QPushButton#GuidedAnalyzeAction:disabled {
+    background: #D8DCD6;
+    color: #58675F;
+}
+QPushButton#GuidedStopAction {
+    background: transparent;
+    border: 1px solid #B8C8BC;
+    color: #284E43;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+QPushButton#GuidedStopAction:disabled {
+    color: #7A827B;
+    border-color: #D8DCD6;
+}
+
+/* Tarih inceleme merkezi */
+QLabel#DateReviewSummary {
+    background: #FFFCF7;
+    color: #253D35;
+    border: 1px solid #E7DFD2;
+    border-radius: 8px;
+    padding: 8px;
+}
+QLabel#DateReviewPreview {
+    background: #EDE8DF;
+    color: #6E6258;
+    border: 1px solid #E7DFD2;
+    border-radius: 12px;
+    padding: 12px;
+}
+QTextEdit#DateReviewDetails {
+    background: #FFFCF7;
+    color: #253D35;
+}
+QSplitter::handle {
+    background: #E5DFD3;
+    border-radius: 2px;
 }
 
 /* İnce Modern Kaydırma Çubuğu */
@@ -399,7 +496,7 @@ QPushButton#ThemeToggle {
 }
 
 /* Tablolar ve Listeler */
-QTableView, QListWidget, QTreeWidget {
+QTableView, QListWidget, QTreeWidget, QTextEdit {
     background: #253D35;
     color: #F1F5F9;
     border: 1px solid #334155;
@@ -465,6 +562,106 @@ QComboBox::down-arrow {
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
     border-top: 5px solid #94A3B8;
+}
+
+
+/* Yönlendirmeli ana ekran */
+QFrame#GuidedWorkflow {
+    background: #F5F1E8;
+    border: 1px solid #D7CCBC;
+    border-radius: 16px;
+}
+QFrame#GuidedWorkflow QLabel {
+    color: #244238;
+}
+QLabel#GuidedWorkflowHeading {
+    color: #244238;
+    font-size: 15pt;
+    font-weight: 700;
+}
+QLabel#GuidedWorkflowDescription, QLabel#GuidedWorkflowMeta {
+    color: #4F635B;
+}
+QLabel#GuidedWorkflowStatus {
+    color: #244238;
+    font-weight: 600;
+}
+QLabel#GuidedHistory {
+    color: #3E524A;
+    background: #ECE4D6;
+    border: 1px solid #D7CCBC;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+QComboBox#GuidedSourceSelector {
+    background: #214036;
+    color: #FFFCF7;
+    border-color: #315448;
+}
+QPushButton#GuidedStep {
+    background: #E7DAC9;
+    color: #214036;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    text-align: left;
+    font-weight: 700;
+}
+QPushButton#GuidedStep:hover {
+    background: #DCCCB5;
+}
+QPushButton#GuidedStep:disabled {
+    background: #E1D7CA;
+    color: #7B807D;
+}
+
+QPushButton#GuidedAnalyzeAction {
+    background: #2F6F5B;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 15px;
+    font-weight: 700;
+}
+QPushButton#GuidedAnalyzeAction:disabled {
+    background: #47564F;
+    color: #CBD8D0;
+}
+QPushButton#GuidedStopAction {
+    background: transparent;
+    border: 1px solid #668475;
+    color: #D7E7DA;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+QPushButton#GuidedStopAction:disabled {
+    color: #A2B1A8;
+    border-color: #47564F;
+}
+
+/* Tarih inceleme merkezi */
+QLabel#DateReviewSummary {
+    background: #F5F1E8;
+    color: #244238;
+    border: 1px solid #D7CCBC;
+    border-radius: 8px;
+    padding: 8px;
+}
+QLabel#DateReviewPreview {
+    background: #F5F1E8;
+    color: #5B615E;
+    border: 1px solid #D7CCBC;
+    border-radius: 12px;
+    padding: 12px;
+}
+QTextEdit#DateReviewDetails {
+    background: #173028;
+    color: #F1F5F9;
+    border-color: #315448;
+}
+QSplitter::handle {
+    background: #315448;
+    border-radius: 2px;
 }
 
 /* İnce Modern Kaydırma Çubuğu */

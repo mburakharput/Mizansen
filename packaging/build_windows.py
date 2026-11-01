@@ -69,7 +69,24 @@ if __name__=='__main__':
         run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','paketleme/MediAsist.spec')
         package=ROOT/'dist/MediAsist-Tasinabilir'
     elif app=='Mizansen':
-        run(sys.executable,'scripts/download_models.py')
+        run(sys.executable, '-m', 'scripts.download_models')
+        # The downloader keeps CLIP assets in a verified per-user cache. The
+        # frozen candidate must contain these pinned files in its bundled
+        # resource directory as well, otherwise frozen startup cannot find
+        # image_model. Stage only manifest-listed, checksum-verified files.
+        # Match mizansen.model_assets.persistent_dir without importing the
+        # application package from a directly executed packaging script.
+        model_target = ROOT / 'models' / 'clip-fast'
+        model_manifest = json.loads((model_target / 'manifest.json').read_text(encoding='utf-8'))
+        local_data = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / '.local' / 'share'))
+        model_source = local_data / 'Mizansen' / 'models' / 'clip-fast'
+        for name, expected_digest in model_manifest['files'].items():
+            source = model_source / name
+            if not source.is_file():
+                raise SystemExit('Pinned CLIP model missing after download: ' + name)
+            if hashlib.sha256(source.read_bytes()).hexdigest() != expected_digest:
+                raise SystemExit('Pinned CLIP checksum mismatch: ' + name)
+            shutil.copyfile(source, model_target / name)
         run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','Mizansen.spec')
         package=ROOT/'dist/Mizansen'
     else:

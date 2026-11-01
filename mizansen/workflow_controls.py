@@ -140,3 +140,5 @@ def sync_pages(window):
         if changed or previous!=page.scope.currentData():
             if name=='sorting_page': page.invalidate_plan()
             else: page.reload()
+    from .guided_home import refresh_source_choices
+    refresh_source_choices(window)

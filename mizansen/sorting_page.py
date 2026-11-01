@@ -429,7 +429,7 @@ class SortingPage(QWidget):
 
 
 def install_sorting(window):
-    button=QPushButton('Fotoğrafları Klasörle')
+    button=QPushButton('🗂️  Fotoğrafları Klasörle')
     button.setObjectName('NavButton')
     button.setProperty('active',False)
     sidebar=window.nav_buttons['Tarih'].parentWidget()

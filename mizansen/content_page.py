@@ -3,13 +3,16 @@ import copy
 import os
 from collections import Counter
 from pathlib import Path
-from PySide6.QtCore import Qt,QSize,QUrl
+from PySide6.QtCore import Qt,QSize,QUrl,QTimer
 from PySide6.QtGui import QIcon,QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
-    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog)
+    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog,QLineEdit)
 from . import content_engine as engine
 from . import database
 from . import face_ui
+from .catalog_search import normalized
+from .review_filter import filter_review_rows, build_review_search_index
+from .review_group_cache import build_group_cache, cached_group_members
 from .sorting_page import Job
 
 
@@ -18,10 +21,16 @@ class ContentPage(QWidget):
         super().__init__(owner)
         self.owner=owner
         self.worker=None
+        self.job_kind=None
         self.closing=False
         self.items=[]
         self.members=[]
+        self.group_cache={}
+        self.review_search_index={}
+        self.member_index={}
         self.group='review'
+        self.pending_only=False
+        self.review_search=''
         self.limit=100
         self.last_journal=None
         layout=QVBoxLayout(self)
@@ -39,6 +48,9 @@ class ContentPage(QWidget):
         self.scope.setCurrentIndex(max(0,self.scope.findData(owner.source_combo.currentData())))
         self.add=QPushButton('İşlem Klasörü Aç')
         self.add.clicked.connect(self.add_folder)
+        self.prepare_model=QPushButton('⬇  Görsel Modeli Hazırla')
+        self.prepare_model.setToolTip('Gerekli model eksikse indirir, SHA-256 ile doğrular ve bu bilgisayarda kalıcı saklar.')
+        self.prepare_model.clicked.connect(self.prepare_visual_model)
         self.analyze=QPushButton('Analiz Et / Devam Et')
         self.analyze.setObjectName('MizansenPrimary')
         self.analyze.clicked.connect(self.analyze_scope)
@@ -46,7 +58,7 @@ class ContentPage(QWidget):
         self.stop.clicked.connect(self.stop_job)
         self.reconcile=QPushButton('Çöp İşlemlerini Güncelle')
         self.reconcile.clicked.connect(lambda:self.start_job(lambda cancel,progress:engine.reconcile_pending(cancel=cancel,progress=progress),self.reconciled))
-        for widget in (self.scope,self.add,self.analyze,self.stop,self.reconcile):
+        for widget in (self.scope,self.add,self.prepare_model,self.analyze,self.stop,self.reconcile):
             actions.addWidget(widget)
         layout.addLayout(actions)
         face_actions=QHBoxLayout()
@@ -72,6 +84,19 @@ class ContentPage(QWidget):
         self.group_title=QLabel()
         self.group_title.setObjectName('SectionHeading')
         right_layout.addWidget(self.group_title)
+        self.pending_toggle=QPushButton('Yalnızca onay bekleyenleri göster')
+        self.pending_toggle.setCheckable(True)
+        self.pending_toggle.toggled.connect(self.filter_pending)
+        right_layout.addWidget(self.pending_toggle)
+        self.review_search_input=QLineEdit()
+        self.review_search_input.setPlaceholderText('Bu grupta dosya adına veya konumuna göre ara…')
+        self.review_search_input.setClearButtonEnabled(True)
+        self.review_search_timer=QTimer(self)
+        self.review_search_timer.setSingleShot(True)
+        self.review_search_timer.setInterval(250)
+        self.review_search_timer.timeout.connect(self.apply_search)
+        self.review_search_input.textChanged.connect(self.filter_search)
+        right_layout.addWidget(self.review_search_input)
         self.photos=QListWidget()
         self.photos.setViewMode(QListWidget.ViewMode.IconMode)
         self.photos.setResizeMode(QListWidget.ResizeMode.Adjust)
@@ -103,11 +128,13 @@ class ContentPage(QWidget):
             self.destination.addItem(name,code)
         self.assign=QPushButton('Seçilenlerin Grubunu Değiştir')
         self.assign.clicked.connect(self.assign_selected)
+        self.approve_selected=QPushButton('Seçilenleri Onayla')
+        self.approve_selected.clicked.connect(self.approve_selected_items)
         self.approve=QPushButton('Bu Grubu Onayla')
         self.approve.clicked.connect(self.approve_group)
         self.file=QPushButton('Bu Grubu Kaynakta Klasörle')
         self.file.clicked.connect(self.file_group)
-        for widget in (self.destination,self.assign,self.approve,self.file):
+        for widget in (self.destination,self.assign,self.approve_selected,self.approve,self.file):
             edits.addWidget(widget)
         layout.addLayout(edits)
         deletes=QHBoxLayout()
@@ -140,15 +167,15 @@ class ContentPage(QWidget):
 
     def buttons(self):
         busy=self.busy()
-        for widget in (self.scope,self.add,self.analyze,self.reconcile,self.destination,self.groups,self.face_enroll,self.face_match):
+        for widget in (self.scope,self.add,self.prepare_model,self.analyze,self.reconcile,self.destination,self.groups,self.face_enroll,self.face_match):
             widget.setEnabled(not busy)
-        for widget in (self.assign,self.approve,self.file,self.trash,self.trash_selected):
+        for widget in (self.assign,self.approve_selected,self.approve,self.file,self.trash,self.trash_selected):
             widget.setEnabled(not busy and bool(self.members))
         self.best_shot.setEnabled(not busy and bool(self.members))
         self.stop.setEnabled(busy)
         self.restore.setEnabled(not busy)
 
-    def start_job(self,action,handler):
+    def start_job(self,action,handler,kind=None):
         if self.busy():
             return
         sorting=getattr(self.owner,'sorting_page',None)
@@ -156,6 +183,7 @@ class ContentPage(QWidget):
             QMessageBox.information(self,'Arşiv işlemi','Önce devam eden tarama veya tasnif işlemini bitirin.')
             return
         self.worker=Job(action,self.owner)
+        self.job_kind=kind
         self.worker.progress.connect(self.status.setText)
         self.worker.ready.connect(handler)
         self.worker.failed.connect(self.failed)
@@ -169,6 +197,7 @@ class ContentPage(QWidget):
     def finished(self):
         worker=self.worker
         self.worker=None
+        self.job_kind=None
         worker.deleteLater()
         for widget,enabled in self._states:
             widget.setEnabled(enabled)
@@ -199,8 +228,11 @@ class ContentPage(QWidget):
         self.groups.clear()
         active=sum(r['state']=='active' for r in self.items)
         pending=sum(r['state']=='pending_trash' for r in self.items)
+        self.group_cache=build_group_cache(self.items,engine.GROUPS,engine.group_members)
+        self.review_search_index={code:build_review_search_index(rows)
+                                  for code,rows in self.group_cache.items()}
         for code,name in engine.GROUPS.items():
-            members=engine.group_members(self.items,code)
+            members=cached_group_members(self.group_cache,code)
             item=QListWidgetItem(f'{name}   ·   {len(members)}')
             item.setData(Qt.ItemDataRole.UserRole,code)
             cover=next((r.get('thumbnail') for r in members if r.get('thumbnail')),None)
@@ -219,12 +251,43 @@ class ContentPage(QWidget):
             self.limit=100
             self.show_members()
 
+    def filter_pending(self, checked):
+        self.pending_only=checked
+        self.limit=100
+        self.show_members()
+
+    def filter_search(self, text):
+        self.review_search=normalized(text).strip()
+        self.review_search_timer.start()
+
+    def apply_search(self):
+        self.limit=100
+        self.show_members()
+
     def show_members(self):
-        self.members=engine.group_members(self.items,self.group)
+        self.members=filter_review_rows(
+            cached_group_members(self.group_cache,self.group),
+            self.pending_only, self.review_search,
+            self.review_search_index.get(self.group))
+        self.member_index={row['uid']:row for row in self.members}
+        self.group_title.setToolTip(f'Filtrelenen toplam sonuç: {len(self.members)}. İlk {min(self.limit,len(self.members))} fotoğraf gösterilir.')
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
+        self.approve.setText(
+            'Filtrelenmiş Sonuçları Onayla'
+            if self.pending_only or self.review_search else 'Bu Grubu Onayla')
+        self.approve.setToolTip(
+            f'Bu görünümde eşleşen {len(self.members)} fotoğrafın kategori önerisini onaylar; dosya taşımaz.')
+
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
-        for row in self.members[:self.limit]:
+        self.append_photo_items(0, min(self.limit, len(self.members)))
+        self.more.setEnabled(len(self.members)>self.limit)
+        self.more.setText(f'Sonraki 100 fotoğrafı göster · {min(self.limit,len(self.members))}/{len(self.members)}')
+        self.buttons()
+
+    def append_photo_items(self, start, end):
+        # Extend the visible page without recreating existing thumbnail widgets.
+        for row in self.members[start:end]:
             payload=row['payload']
             record=dict(content_uid=row['uid'],name=payload['name'],path=payload['source'],kind='Fotoğraf',cloud=payload['kind']=='google_drive',
                 source=payload['archive_name'],folder=payload['folder'],size=row['stamp'].get('size',0),date=payload.get('metadata',''),modified_time=row['stamp'].get('modified',''))
@@ -232,8 +295,6 @@ class ContentPage(QWidget):
             item.setData(Qt.ItemDataRole.UserRole,record)
             item.setToolTip(row['reason']+'\n'+payload['archive_name']+'\n'+payload['source'])
             self.photos.addItem(item)
-        self.more.setEnabled(len(self.members)>self.limit)
-        self.buttons()
 
     def suggest_best_shot(self):
         ids={item.data(Qt.ItemDataRole.UserRole)['content_uid'] for item in self.photos.selectedItems()}
@@ -260,19 +321,30 @@ class ContentPage(QWidget):
         self.start_job(action,ready)
 
     def show_more(self):
-        self.limit+=100
-        self.show_members()
+        if self.busy():
+            return
+        start=self.photos.count()
+        end=min(start+100,len(self.members))
+        if end<=start:
+            self.more.setEnabled(False)
+            return
+        self.limit=end
+        self.append_photo_items(start,end)
+        self.more.setEnabled(end<len(self.members))
+        self.more.setText(f'Sonraki 100 fotoğrafı göster · {end}/{len(self.members)}')
 
     def show_details(self,current,previous=None):
         if current is None:
             return
         uid=current.data(Qt.ItemDataRole.UserRole)['content_uid']
-        row=next(r for r in self.members if r['uid']==uid)
+        row=self.member_index.get(uid)
+        if row is None:
+            return
         self.detail.setText(('Kullanıcı onaylı' if row['reviewed'] else 'Model önerisi; doğruluk garantisi değildir')+' · '+row['reason']+'\n'+row['payload']['source'])
 
     def selected_items(self):
         uids={i.data(Qt.ItemDataRole.UserRole)['content_uid'] for i in self.photos.selectedItems()}
-        return [r for r in self.members if r['uid'] in uids]
+        return [self.member_index[uid] for uid in uids if uid in self.member_index]
 
     def confirm(self,title,message,yes):
         box=QMessageBox(QMessageBox.Icon.Question,title,message,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,self)
@@ -282,11 +354,54 @@ class ContentPage(QWidget):
         box.button(QMessageBox.StandardButton.No).setText('Vazgeç')
         return box.exec()==QMessageBox.StandardButton.Yes
 
+    def prepare_visual_model(self, start_analysis=False):
+        from .model_assets import missing_files, install_models, persistent_dir
+        if self.busy():
+            return False
+        if not missing_files():
+            self.status.setText('Görsel model hazır ve SHA-256 doğrulaması başarılı. Konum: ' + str(persistent_dir()))
+            if start_analysis:
+                self.analyze_scope()
+            return True
+        if not self.confirm('Görsel model gerekli',
+            'Analiz için gereken CLIP modeli eksik veya doğrulanamıyor. '
+            'Resmî model dosyaları indirilip SHA-256 ile doğrulansın mı? '
+            'Dosyalar kalıcı kullanıcı klasöründe saklanır; fotoğraflar gönderilmez.',
+            'Modeli indir'):
+            self.status.setText('Model indirme kullanıcı tarafından iptal edildi.')
+            return False
+        self.status.setText('Görsel model indiriliyor ve doğrulanıyor…')
+        self.start_job(lambda cancel, progress: install_models(progress),
+                       (lambda _: self.analyze_scope()) if start_analysis
+                       else (lambda _: self.status.setText('Görsel model indirildi ve doğrulandı. Analizi başlatabilirsiniz.')),
+                       kind='model_download')
+        return True
+
     def analyze_scope(self):
+        from .model_assets import missing_files
+        if missing_files():
+            self.prepare_visual_model(start_analysis=True)
+            return
         scope=self.scope.currentData()
         self.status.setText('Hızlı yerel görsel model hazırlanıyor…')
         allowed={a[0] for a in getattr(self.owner,'work_archives',self.owner.archives)}
-        self.start_job(lambda cancel,progress:face_ui.analyze_contents(scope,cancel,progress,archive_ids=allowed),self.analyzed)
+        def run_selected_analysis(cancel, progress):
+            # A folder selected on the guided home is registered but not scanned yet.
+            # Scan it only after the user explicitly starts step 2.
+            selected = next((a for a in database.list_archives() if a[0] == scope), None) if scope is not None else None
+            if selected is not None and selected[2] == 'local':
+                from .scanner import scan_archive
+                progress('Seçili klasör taranıyor; orijinal dosyalar değiştirilmez…')
+                count, errors, cancelled, missing = scan_archive(
+                    selected[0], selected[3],
+                    lambda amount: progress(f'Taranan medya: {amount}'), cancel)
+                if cancelled or cancel.is_set():
+                    return {'analyzed': 0, 'cached': 0, 'failed': errors,
+                            'cancelled': True, 'scan_count': count}
+                progress(f'Tarama tamamlandı: {count} kayıt; görsel analiz başlıyor…')
+            result = face_ui.analyze_contents(scope, cancel, progress, archive_ids=allowed)
+            return result
+        self.start_job(run_selected_analysis, self.analyzed, kind="analysis")
 
     def analyzed(self,result):
         self.reload()
@@ -295,6 +410,28 @@ class ContentPage(QWidget):
             face_result=result['faces']
             self.status.setText(self.status.text()+f" · Yüz işlemi: {face_result['matched']} · Seri önerisi: {face_result.get('series',0)} · Yüz hatası: {len(face_result['errors'])}")
         self.owner.source_changed()
+
+    def choose_processing_folder(self):
+        """Register a folder without scanning it; the user starts analysis separately."""
+        if self.busy():
+            return None
+        folder=QFileDialog.getExistingDirectory(self, 'İşlenecek fotoğraf klasörünü seçin')
+        if not folder:
+            return None
+        root=Path(folder).resolve()
+        matching=next((a for a in database.list_archives() if a[2]=='local' and Path(a[3]).resolve()==root),None)
+        aid=matching[0] if matching else database.add_archive(root.name or 'Fotoğraf klasörü','local',str(root))
+        self.owner.refresh_sources()
+        self.scope.blockSignals(True)
+        self.scope.clear()
+        self.scope.addItem('Tüm arşivler',None)
+        for source_id,name,kind,location in self.owner.work_archives:
+            self.scope.addItem(name,source_id)
+        selected=self.scope.findData(aid)
+        self.scope.setCurrentIndex(selected if selected>=0 else 0)
+        self.scope.blockSignals(False)
+        self.status.setText('Klasör seçildi. Analizi başlatmak için Analiz Et düğmesini kullanın.')
+        return aid
 
     def add_folder(self):
         if self.busy():
@@ -314,7 +451,7 @@ class ContentPage(QWidget):
             result=face_ui.analyze_contents(aid,cancel,progress)
             result['archive_id']=aid
             return result
-        self.start_job(action,self.folder_analyzed)
+        self.start_job(action,self.folder_analyzed,kind="analysis")
 
     def folder_analyzed(self,result):
         getattr(self.owner,'archive_status',{}).pop(result['archive_id'],None)
@@ -336,7 +473,32 @@ class ContentPage(QWidget):
         engine.assign_group(rows,self.destination.currentData())
         self.reload()
 
+    def approve_selected_items(self):
+        if self.busy():
+            return
+        rows=self.selected_items()
+        if not rows:
+            QMessageBox.information(self,'Önerileri onayla','Önce onaylamak istediğiniz fotoğrafları seçin.')
+            return
+        if not self.confirm('Seçilenleri onayla',
+                            f'{len(rows)} fotoğrafın mevcut kategori önerisi onaylanacak. Dosyalar taşınmayacak.',
+                            'Onayla'):
+            return
+        for row in rows:
+            approved=copy.deepcopy(row)
+            approved['reviewed']=True
+            engine.save_item(approved)
+        self.reload()
+        self.status.setText(f'{len(rows)} öneri onaylandı; dosyalar yerinde kaldı.')
+
     def approve_group(self):
+        if self.busy() or not self.members:
+            return
+        if not self.confirm('Grubu onayla',
+                            f'{len(self.members)} fotoğrafın kategori kararını onaylamak istiyor musunuz? '
+                            'Fotoğraflar taşınmayacak veya silinmeyecek.',
+                            'Grubu Onayla'):
+            return
         for row in self.members:
             row=copy.deepcopy(row)
             row['reviewed']=True
@@ -434,8 +596,17 @@ class ContentPage(QWidget):
             QMessageBox.warning(self,'Geri yükleme sonucu','\n'.join(result['errors'][:10]))
 
 
+def ensure_content_page(window):
+    """Create the processing page without switching away from the overview."""
+    page = getattr(window, 'content_page', None)
+    if page is None:
+        window.content_page = ContentPage(window)
+        window.content_page_index = window.pages.addWidget(window.content_page)
+    return window.content_page
+
+
 def install_content(window):
-    button=QPushButton('Akıllı Gruplar')
+    button=QPushButton('🧠  Akıllı Gruplar')
     button.setObjectName('NavButton')
     button.setProperty('active',False)
     sidebar=window.nav_buttons['Tasnif'].parentWidget()
@@ -444,10 +615,9 @@ def install_content(window):
     def open_page():
         window.album_mode=None
         window.selected_album=None
-        if not hasattr(window,'content_page'):
-            window.content_page=ContentPage(window)
-            window.content_page_index=window.pages.addWidget(window.content_page)
-        else:
+        existing = getattr(window, 'content_page', None)
+        ensure_content_page(window)
+        if existing is not None:
             window.content_page.reload()
         window.pages.setCurrentIndex(window.content_page_index)
         window.set_active_nav('Icerik')

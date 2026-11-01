@@ -10,7 +10,8 @@ from PIL import Image,ImageOps
 
 MODEL='clip-fast-v1'
 from .paths import BASE, RESOURCE_DIR
-ROOT=RESOURCE_DIR/'models'/'clip-fast'
+from .model_assets import model_dir, missing_files
+ROOT = None  # Resolved at classifier construction, after optional model installation.
 PROMPTS={
  'screenshots':['a screenshot of a smartphone app with interface buttons and text','a screenshot of a computer screen, software or chat messages'],
  'documents':['a photo of a printed document, receipt, invoice or paper page','a scanned document with printed text on white paper'],
@@ -34,22 +35,22 @@ def normalize(values):
 
 class FastClassifier:
     def __init__(self):
-        needed=['text_model_quantized.onnx','vision_model_quantized.onnx','tokenizer.json']
-        if any(not (ROOT/n).is_file() for n in needed):
+        root = model_dir()
+        if missing_files():
             raise RuntimeError('Hızlı görsel model dosyaları eksik. models/clip-fast klasörünü kontrol edin.')
         options=ort.SessionOptions()
         options.intra_op_num_threads=min(4,max(1,(os.cpu_count() or 4)//2))
         options.inter_op_num_threads=1
         options.graph_optimization_level=ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        tokenizer=Tokenizer.from_file(str(ROOT/'tokenizer.json'))
+        tokenizer=Tokenizer.from_file(str(root/'tokenizer.json'))
         tokenizer.enable_truncation(max_length=77)
         tokenizer.enable_padding(length=77,pad_id=49407,pad_token='<|endoftext|>')
         texts=[text for prompts in PROMPTS.values() for text in prompts]
         self.tokenizer=tokenizer
         ids=np.array([r.ids for r in tokenizer.encode_batch(texts)],dtype=np.int64)
-        text_session=ort.InferenceSession(str(ROOT/'text_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
+        text_session=ort.InferenceSession(str(root/'text_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
         self.texts=normalize(text_session.run(['text_embeds'],{'input_ids':ids})[0])
-        self.vision=ort.InferenceSession(str(ROOT/'vision_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
+        self.vision=ort.InferenceSession(str(root/'vision_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
         self.codes=list(PROMPTS)
         self.mean=np.array([.48145466,.4578275,.40821073],dtype=np.float32)
         self.std=np.array([.26862954,.26130258,.27577711],dtype=np.float32)

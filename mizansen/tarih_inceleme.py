@@ -126,7 +126,7 @@ class DateReviewPage(QWidget):
         layout.addLayout(top_box)
 
         self.summary = QLabel()
-        self.summary.setStyleSheet('background: #FFFCF7; border: 1px solid #E7DFD2; border-radius: 8px; padding: 8px;')
+        self.summary.setObjectName('DateReviewSummary')
         layout.addWidget(self.summary)
 
         # Filtre
@@ -149,12 +149,13 @@ class DateReviewPage(QWidget):
         right = QWidget()
         right_layout = QVBoxLayout(right)
         self.image = QLabel('İncelemek için fotoğraf seçin.')
+        self.image.setObjectName('DateReviewPreview')
         self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image.setMinimumHeight(240)
-        self.image.setStyleSheet('background: #EDE8DF; border-radius: 12px;')
         right_layout.addWidget(self.image)
 
         self.details = QTextEdit()
+        self.details.setObjectName('DateReviewDetails')
         self.details.setReadOnly(True)
         right_layout.addWidget(self.details, 1)
 

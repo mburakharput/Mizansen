@@ -52,3 +52,9 @@
 !/release-config.json
 !/build-dependency.json
 !/RELEASE.md
+
+# Reviewed Windows launch/test helpers and guided smoke runner
+!/başlat.bat
+!/modeli_dogrula.bat
+!/testleri_çalıştır.bat
+!/scripts/test_guided_windows.ps1
