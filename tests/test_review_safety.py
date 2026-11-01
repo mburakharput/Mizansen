@@ -9,6 +9,9 @@ class ReviewSafetyTests(unittest.TestCase):
         page=Mock()
         ContentPage.filter_pending(page,True)
         self.assertTrue(page.pending_only)
+        page.review_search_timer.start.assert_called_once()
+        page.show_members.assert_not_called()
+        ContentPage.apply_search(page)
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
 
