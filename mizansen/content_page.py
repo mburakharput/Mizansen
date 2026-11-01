@@ -265,6 +265,12 @@ class ContentPage(QWidget):
             engine.group_members(self.items,self.group),
             self.pending_only, self.review_search)
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
+        self.approve.setText(
+            'Filtrelenmiş Sonuçları Onayla'
+            if self.pending_only or self.review_search else 'Bu Grubu Onayla')
+        self.approve.setToolTip(
+            f'Bu görünümde eşleşen {len(self.members)} fotoğrafın kategori önerisini onaylar; dosya taşımaz.')
+
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
         self.append_photo_items(0, min(self.limit, len(self.members)))
