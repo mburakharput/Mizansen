@@ -1,4 +1,5 @@
 """Non-destructive, three-step entry point for existing Mizansen workflows."""
+from collections import deque
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox
 
@@ -74,6 +75,14 @@ def update_guided_progress(window):
     active = bool(page.busy())
     text = page.status.text()
     display.setText(("Analiz çalışıyor: " if active else "Son durum: ") + text)
+    history = getattr(window, "guided_history", None)
+    if history is not None and text:
+        entry = ("Çalışıyor · " if active else "Durum · ") + text
+        if not history or history[-1] != entry:
+            history.append(entry)
+            output = getattr(window, "guided_history_label", None)
+            if output is not None:
+                output.setText("\\n".join(reversed(history)))
     action = getattr(window, "guided_analysis_button", None)
     if action is not None:
         action.setEnabled(not active)
@@ -169,6 +178,13 @@ def build_guided_entry(window):
     outer.addLayout(action_row)
     window.guided_analysis_button = action
     window.guided_progress_label = status
+    window.guided_history = deque(maxlen=6)
+    history_label = QLabel("Bu oturumdaki işlem durumları burada görünecek.")
+    history_label.setObjectName("GuidedHistory")
+    history_label.setWordWrap(True)
+    history_label.setTextFormat(Qt.TextFormat.PlainText)
+    outer.addWidget(history_label)
+    window.guided_history_label = history_label
     stop = QPushButton("Analizi durdur")
     stop.setToolTip("Var olan güvenli iptal mekanizmasını kullanır; bitmiş analizler korunur.")
     stop.clicked.connect(lambda checked=False: stop_guided_analysis(window))
