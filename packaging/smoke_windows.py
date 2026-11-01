@@ -20,7 +20,18 @@ if __name__=='__main__':
         if result.returncode or not result_file.is_file():raise SystemExit('Frozen application startup check failed')
         data=json.loads(result_file.read_text(encoding='utf-8'))
         passed=(data.get('ok') is True if app=='MediAsist' else all(data.get(k) is True for k in ['frozen','icon','image_model','face_model','exiftool','old_sources_hidden']) if app=='Mizansen' else data.get('status')=='ok' and data.get('version')==config['version'] if app=='PlaylistStudio' else data.get('channels')==0 and data.get('updater') is True and data.get('version')==config['version'])
-        if not passed:raise SystemExit('Frozen startup report did not pass the required checks')
+        if not passed:
+            # Only public-safe boolean checks are logged. Do not print local
+            # data paths, user settings, archive names or model contents.
+            if app == 'Mizansen':
+                checks = ['frozen', 'icon', 'image_model', 'face_model', 'exiftool', 'old_sources_hidden']
+                missing = [name for name in checks if data.get(name) is not True]
+                print('Frozen startup failed checks: ' + ', '.join(missing), flush=True)
+                print('Frozen startup check flags: ' +
+                      json.dumps({name: data.get(name) is True for name in checks}, sort_keys=True), flush=True)
+            else:
+                print('Frozen startup report rejected for ' + app, flush=True)
+            raise SystemExit('Frozen startup report did not pass the required checks')
         # Public-safe evidence excludes local paths, user settings and logs.
         report.write_text(json.dumps(dict(app=app,version=config['version'],commit=os.environ.get('GITHUB_SHA','local-unverified'),isolated_startup=True),indent=2)+'\n')
         print(app,'isolated frozen startup passed')
