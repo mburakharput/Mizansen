@@ -69,7 +69,7 @@ if __name__=='__main__':
         run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','paketleme/MediAsist.spec')
         package=ROOT/'dist/MediAsist-Tasinabilir'
     elif app=='Mizansen':
-        run(sys.executable,'scripts/download_models.py')
+        run(sys.executable, '-m', 'scripts.download_models')
         run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','Mizansen.spec')
         package=ROOT/'dist/Mizansen'
     else:
