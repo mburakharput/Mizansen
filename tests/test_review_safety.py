@@ -7,17 +7,10 @@ from mizansen.content_page import ContentPage
 class ReviewSafetyTests(unittest.TestCase):
     def test_pending_filter_only_excludes_approved_records(self):
         page=Mock()
-        page.items=[]
-        page.group="review"
-        page.pending_only=True
-        page.limit=100
-        page.photos.count.return_value=0
-        records=[{"uid":"a","reviewed":False},{"uid":"b","reviewed":True}]
-        with patch("mizansen.content_page.engine.group_members",return_value=records), \
-             patch.object(ContentPage,"show_members",autospec=False) as ignored:
-            ContentPage.filter_pending(page,True)
-            self.assertTrue(page.pending_only)
-            page.show_members.assert_called_once()
+        ContentPage.filter_pending(page,True)
+        self.assertTrue(page.pending_only)
+        self.assertEqual(page.limit,100)
+        page.show_members.assert_called_once()
 
     def test_group_approval_requires_confirmation(self):
         page=Mock()
