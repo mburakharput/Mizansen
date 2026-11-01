@@ -1,7 +1,7 @@
 """Regression tests for guided navigation without reading user archives."""
 import unittest
 from unittest.mock import Mock
-from mizansen.guided_home import open_step
+from mizansen.guided_home import open_step, select_source, refresh_source_choices
 
 
 class GuidedHomeTests(unittest.TestCase):
@@ -16,6 +16,30 @@ class GuidedHomeTests(unittest.TestCase):
                 getattr(page, name).setFocus.assert_called_once()
                 for other in ("add", "analyze", "groups"):
                     getattr(page, other).click.assert_not_called()
+
+    def test_source_selection_updates_only_existing_scope(self):
+        scope = Mock()
+        scope.findData.return_value = 2
+        page = Mock(scope=scope)
+        page.busy.return_value = False
+        window = Mock(content_page=page)
+        self.assertTrue(select_source(window, 4))
+        scope.setCurrentIndex.assert_called_once_with(2)
+        page.analyze_scope.assert_not_called()
+
+    def test_busy_source_selection_is_rejected(self):
+        page = Mock()
+        page.busy.return_value = True
+        window = Mock(content_page=page)
+        self.assertFalse(select_source(window, 4))
+        page.scope.setCurrentIndex.assert_not_called()
+
+    def test_missing_source_does_not_change_selection(self):
+        page = Mock()
+        page.busy.return_value = False
+        page.scope.findData.return_value = -1
+        self.assertFalse(select_source(Mock(content_page=page), 99))
+        page.scope.setCurrentIndex.assert_not_called()
 
     def test_missing_page_is_safe(self):
         window = Mock(content_page=None)
