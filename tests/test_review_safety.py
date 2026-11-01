@@ -48,6 +48,29 @@ class ReviewSafetyTests(unittest.TestCase):
         self.assertIn("1 fotoğraf",page.confirm.call_args.args[1])
         save.assert_not_called()
 
+    def test_detail_lookup_uses_index_and_handles_missing_record(self):
+        page=Mock()
+        page.member_index={
+            "one":{"uid":"one","reviewed":False,"reason":"Öneri",
+                   "payload":{"source":"örnek.jpg"}},
+        }
+        selected=Mock()
+        selected.data.return_value="one"
+        ContentPage.show_details(page,selected)
+        self.assertIn("Model önerisi",page.detail.setText.call_args.args[0])
+        selected.data.return_value="missing"
+        page.detail.setText.reset_mock()
+        ContentPage.show_details(page,selected)
+        page.detail.setText.assert_not_called()
+
+    def test_selected_items_use_visible_index(self):
+        page=Mock()
+        page.member_index={"one":{"uid":"one"},"two":{"uid":"two"}}
+        item_one=Mock();item_one.data.return_value="one"
+        item_missing=Mock();item_missing.data.return_value="missing"
+        page.photos.selectedItems.return_value=[item_one,item_missing]
+        self.assertEqual(ContentPage.selected_items(page),[{"uid":"one"}])
+
     def test_group_approval_requires_confirmation(self):
         page=Mock()
         page.busy.return_value=False
