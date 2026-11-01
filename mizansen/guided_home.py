@@ -1,10 +1,43 @@
 """Non-destructive, three-step entry point for existing Mizansen workflows."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox
+
+
+def select_source(window, source_id):
+    """Select a processing source in the existing smart-group workflow."""
+    page = getattr(window, "content_page", None)
+    if page is None or page.busy():
+        return False
+    index = page.scope.findData(source_id)
+    if index < 0:
+        return False
+    page.scope.setCurrentIndex(index)
+    return True
+
+
+def refresh_source_choices(window):
+    """Populate from processing inputs, not from the permanent library."""
+    combo = getattr(window, "guided_source_combo", None)
+    if combo is None:
+        return
+    selected = combo.currentData()
+    page = getattr(window, "content_page", None)
+    if page is None:
+        return
+    combo.blockSignals(True)
+    combo.clear()
+    combo.addItem("Tüm işlem kaynakları", None)
+    for source_id, name, kind, location in getattr(window, "work_archives", []):
+        combo.addItem(name, source_id)
+    index = combo.findData(selected)
+    combo.setCurrentIndex(index if index >= 0 else 0)
+    combo.blockSignals(False)
 
 
 def open_step(window, step):
     """Navigate only; never start analysis or modify photos without an action."""
+    if step == "source":
+        refresh_source_choices(window)
     window.navigate("Icerik")
     page = getattr(window, "content_page", None)
     if page is None:
@@ -52,6 +85,18 @@ def build_guided_entry(window):
     )
     description.setWordWrap(True)
     outer.addWidget(description)
+    source_row = QHBoxLayout()
+    source_row.addWidget(QLabel("İşlem kaynağı:"))
+    combo = QComboBox(panel)
+    combo.setObjectName("GuidedSourceSelector")
+    combo.setAccessibleName("İşlem kaynağı seç")
+    combo.setToolTip("Seçimi Akıllı Gruplar ekranıyla eşitler; tarama başlatmaz.")
+    combo.currentIndexChanged.connect(lambda _: select_source(window, combo.currentData()))
+    source_row.addWidget(combo, 1)
+    outer.addLayout(source_row)
+    window.guided_source_combo = combo
+    refresh_source_choices(window)
+
     steps = QHBoxLayout()
     steps.setSpacing(10)
     for step, text, explanation in (
