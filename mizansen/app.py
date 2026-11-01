@@ -70,6 +70,8 @@ def main():
     install_content(window)
     from .workflow_controls import install_workflow
     install_workflow(window)
+    from .guided_home import build_guided_entry
+    build_guided_entry(window)
     from .update_ui import install_qt
     from .update_config import CONFIG
     from . import release_updater
