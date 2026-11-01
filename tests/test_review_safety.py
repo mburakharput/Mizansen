@@ -38,6 +38,16 @@ class ReviewSafetyTests(unittest.TestCase):
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
 
+    def test_filtered_group_approval_requires_confirmation(self):
+        page=Mock()
+        page.busy.return_value=False
+        page.members=[{"uid":"match","reviewed":False}]
+        page.confirm.return_value=False
+        with patch("mizansen.content_page.engine.save_item") as save:
+            ContentPage.approve_group(page)
+        self.assertIn("1 fotoğraf",page.confirm.call_args.args[1])
+        save.assert_not_called()
+
     def test_group_approval_requires_confirmation(self):
         page=Mock()
         page.busy.return_value=False
