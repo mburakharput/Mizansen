@@ -52,6 +52,19 @@ def open_step(window, step):
         control.setFocus(Qt.FocusReason.OtherFocusReason)
 
 
+def start_guided_analysis(window):
+    """Explicit user action: reuse the existing cancellable analysis job."""
+    page = getattr(window, "content_page", None)
+    if page is None or page.busy():
+        return False
+    controls = getattr(window, "workflow_controls", None)
+    if controls is not None and controls.busy():
+        return False
+    window.navigate("Icerik")
+    page.analyze_scope()
+    return True
+
+
 def build_guided_entry(window):
     """Add a guided start to the existing overview without replacing its tools."""
     dashboard = getattr(window, "dashboard", None)
@@ -117,6 +130,18 @@ def build_guided_entry(window):
         column.addWidget(detail)
         steps.addLayout(column, 1)
     outer.addLayout(steps)
+    action_row = QHBoxLayout()
+    action = QPushButton("Seçili kaynağı analiz et")
+    action.setObjectName("GuidedStep")
+    action.setAccessibleName("Seçili kaynağın akıllı analizini başlat")
+    action.setToolTip("Açık isteğinizle mevcut iptal edilebilir analiz işini başlatır.")
+    action.clicked.connect(lambda checked=False: start_guided_analysis(window))
+    action_row.addWidget(action)
+    status = QLabel("Analiz ilerlemesi ve durdurma seçenekleri Akıllı Gruplar ekranında gösterilir.")
+    status.setWordWrap(True)
+    action_row.addWidget(status, 1)
+    outer.addLayout(action_row)
+    window.guided_analysis_button = action
 
     # Existing hero remains first; guided entry precedes the statistical cards.
     layout.insertWidget(2, panel)
