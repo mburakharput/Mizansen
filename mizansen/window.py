@@ -51,6 +51,7 @@ from PySide6.QtWidgets import QApplication, QWidget, QFrame, QLabel, QPushButton
 from PySide6.QtGui import QColor
 from . import database
 from .paths import BASE
+from .navigation_labels import NAV_LABELS, ARCHIVE_LABELS
 STYLE = '\nQMainWindow, QWidget {\n    background: #F6F7FB;\n    color: #202736;\n    font-family: "Segoe UI";\n    font-size: 10pt;\n}\n\nQFrame#Sidebar {\n    background: #FFFFFF;\n    border: 1px solid #E8EBF2;\n    border-radius: 18px;\n}\n\nQFrame#Header {\n    background: #FFFFFF;\n    border: 1px solid #E8EBF2;\n    border-radius: 16px;\n}\n\nQLabel#Brand {\n    font-size: 21pt;\n    font-weight: 800;\n    color: #25334B;\n}\n\nQLabel#Subtitle {\n    font-size: 10pt;\n    color: #8490A2;\n}\n\nQLabel#SectionTitle {\n    font-size: 9pt;\n    font-weight: 700;\n    color: #8994A6;\n}\n\nQPushButton {\n    background: #FFFFFF;\n    color: #344054;\n    border: 1px solid #E5EAF2;\n    border-radius: 10px;\n    padding: 10px 14px;\n    font-weight: 500;\n}\n\nQPushButton:hover {\n    background: #F1F5FC;\n    border-color: #C9D9F1;\n}\n\nQPushButton:pressed {\n    background: #E4ECF9;\n}\n\nQPushButton:disabled {\n    color: #ABB3C1;\n    background: #F3F4F6;\n}\n\nQPushButton#NavButton {\n    border: none;\n    background: transparent;\n    text-align: left;\n    padding: 13px 14px;\n    font-size: 10pt;\n}\n\nQPushButton#NavButton:hover {\n    background: #EDF3FC;\n}\n\nQPushButton#NavButton[active="true"] {\n    background: #E7EFFC;\n    color: #285DB5;\n    font-weight: 700;\n}\n\nQComboBox {\n    background: #FFFFFF;\n    border: 1px solid #DDE3ED;\n    border-radius: 10px;\n    padding: 9px 12px;\n    min-height: 18px;\n}\n\nQComboBox:hover {\n    border-color: #9AB9E6;\n}\n\nQComboBox QAbstractItemView {\n    background: #FFFFFF;\n    color: #202736;\n    selection-background-color: #E7EFFC;\n    selection-color: #285DB5;\n}\n\nQTreeWidget, QTableWidget, QListWidget {\n    background: #FFFFFF;\n    border: 1px solid #E8EBF2;\n    border-radius: 14px;\n    padding: 7px;\n    outline: none;\n    alternate-background-color: #F9FAFD;\n}\n\nQTreeWidget::item,\nQTableWidget::item {\n    padding: 7px;\n}\n\nQTreeWidget::item:selected,\nQTableWidget::item:selected,\nQListWidget::item:selected {\n    background: #E7EFFC;\n    color: #225BB2;\n    border-radius: 8px;\n}\n\nQTreeWidget::item:hover,\nQTableWidget::item:hover,\nQListWidget::item:hover {\n    background: #F0F5FC;\n}\n\nQHeaderView::section {\n    background: #F5F7FA;\n    color: #677489;\n    border: none;\n    border-bottom: 1px solid #E5EAF2;\n    padding: 11px;\n    font-weight: 600;\n}\n\nQTabWidget::pane {\n    border: none;\n    background: transparent;\n}\n\nQTabBar::tab {\n    background: transparent;\n    color: #7E899A;\n    padding: 12px 23px;\n    margin-right: 5px;\n    border-bottom: 2px solid transparent;\n}\n\nQTabBar::tab:selected {\n    color: #2D68BC;\n    border-bottom: 2px solid #3B82D6;\n    font-weight: 700;\n}\n\nQLabel {\n    background: transparent;\n}\n\nQCheckBox {\n    spacing: 8px;\n}\n\nQScrollBar:vertical {\n    background: #F4F6F9;\n    width: 10px;\n    border: none;\n    border-radius: 5px;\n}\n\nQScrollBar::handle:vertical {\n    background: #C5CCD7;\n    border-radius: 5px;\n    min-height: 30px;\n}\n\nQScrollBar:horizontal {\n    background: #F4F6F9;\n    height: 10px;\n    border: none;\n}\n\nQScrollBar::handle:horizontal {\n    background: #C5CCD7;\n    border-radius: 5px;\n}\n'
 import sys
 import re
@@ -778,7 +779,7 @@ class MizansenWindow(QMainWindow):
         library_title.setObjectName('SectionTitle')
         nav.addWidget(library_title)
         nav.addSpacing(8)
-        entries = [('Genel Bakis', '⌂  Genel Bakış'), ('Fotograflar', '▦  Tüm Fotoğraflar'), ('Videolar', '▷  Videolar'), ('Yillar', '▤  Yıl Albümleri'), ('Etkinlikler', '◇  Etkinlikler'), ('Tarih', '◷  Tarih İnceleme')]
+        entries = list(NAV_LABELS.items())
         for key, title in entries:
             button = QPushButton(title)
             button.setObjectName('NavButton')
@@ -791,15 +792,15 @@ class MizansenWindow(QMainWindow):
         sources_title.setObjectName('SectionTitle')
         nav.addWidget(sources_title)
         nav.addSpacing(7)
-        cloud_button = QPushButton('☁  Google Drive')
+        cloud_button = QPushButton(ARCHIVE_LABELS['google_drive'])
         cloud_button.setObjectName('NavButton')
         cloud_button.clicked.connect(lambda: self.select_archive_kind('google_drive'))
         nav.addWidget(cloud_button)
-        disk_button = QPushButton('▣  Harici Disk')
+        disk_button = QPushButton(ARCHIVE_LABELS['local'])
         disk_button.setObjectName('NavButton')
         disk_button.clicked.connect(lambda: self.select_archive_kind('local'))
         nav.addWidget(disk_button)
-        combined_button = QPushButton('▦  Birleşik Görünüm')
+        combined_button = QPushButton(ARCHIVE_LABELS['combined'])
         combined_button.setObjectName('NavButton')
         combined_button.clicked.connect(self.select_combined)
         nav.addWidget(combined_button)
@@ -918,7 +919,7 @@ class MizansenWindow(QMainWindow):
                     label.setText('Fotoğraflarını keşfet, anılarının izini sür.')
 
     def apply_navigation(self):
-        names = {'Genel Bakis': '⌂  Genel Bakış', 'Fotograflar': '▦  Tüm Fotoğraflar', 'Videolar': '▷  Videolar', 'Yillar': '◷  Yıl Albümleri', 'Etkinlikler': '◇  Etkinlikler', 'Tarih': '▤  Tarih İnceleme'}
+        names = NAV_LABELS
         for key, title in names.items():
             button = self.nav_buttons.get(key)
             if button is not None:

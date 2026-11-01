@@ -7,6 +7,7 @@ from mizansen.content_page import ContentPage
 class SelectionApprovalTests(unittest.TestCase):
     def test_only_selected_rows_saved_after_confirmation(self):
         page = Mock()
+        page.busy.return_value = False
         page.selected_items.return_value = [
             {"uid": "one", "reviewed": False},
             {"uid": "two", "reviewed": False},
@@ -22,6 +23,7 @@ class SelectionApprovalTests(unittest.TestCase):
 
     def test_rejection_changes_nothing(self):
         page = Mock()
+        page.busy.return_value = False
         page.selected_items.return_value = [{"uid": "one", "reviewed": False}]
         page.confirm.return_value = False
         with patch("mizansen.content_page.engine.save_item") as save:

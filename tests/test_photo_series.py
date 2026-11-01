@@ -107,7 +107,8 @@ class WorkflowTests(unittest.TestCase):
     def test_scene_embedding_cached(self):
         import numpy as np
         self.case.photo();self.case.analyze();item=e.all_items()[0]
-        with patch('mizansen.fast_vision.get_classifier') as classifier:
+        from mizansen import fast_vision  # Ensure mock.patch resolves the existing module.
+        with patch.object(fast_vision, 'get_classifier') as classifier:
             classifier.return_value.embed.return_value=np.array([1.,0.])
             self.assertEqual(s.scene(item).tolist(),[1.,0.])
             self.assertEqual(s.scene(item).tolist(),[1.,0.])
