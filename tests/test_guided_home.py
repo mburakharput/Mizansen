@@ -1,5 +1,6 @@
 """Regression tests for guided navigation without reading user archives."""
 import unittest
+from collections import deque
 from unittest.mock import Mock
 from mizansen.guided_home import open_step, select_source, refresh_source_choices, start_guided_analysis, stop_guided_analysis, update_guided_progress
 
@@ -80,6 +81,21 @@ class GuidedHomeTests(unittest.TestCase):
         page.busy.return_value = False
         self.assertFalse(stop_guided_analysis(Mock(content_page=page)))
         page.stop_job.assert_not_called()
+
+    def test_status_history_is_bounded_and_deduplicated(self):
+        page = Mock()
+        page.busy.return_value = False
+        page.status.text.return_value = "Tamamlandı"
+        window = Mock(content_page=page)
+        window.guided_history = deque(maxlen=6)
+        update_guided_progress(window)
+        update_guided_progress(window)
+        self.assertEqual(len(window.guided_history), 1)
+        for i in range(10):
+            page.status.text.return_value = f"Aşama {i}"
+            update_guided_progress(window)
+        self.assertEqual(len(window.guided_history), 6)
+        self.assertTrue(window.guided_history[-1].endswith("Aşama 9"))
 
     def test_missing_page_is_safe(self):
         window = Mock(content_page=None)
