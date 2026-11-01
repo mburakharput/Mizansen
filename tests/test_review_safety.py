@@ -9,9 +9,6 @@ class ReviewSafetyTests(unittest.TestCase):
         page=Mock()
         ContentPage.filter_pending(page,True)
         self.assertTrue(page.pending_only)
-        page.review_search_timer.start.assert_called_once()
-        page.show_members.assert_not_called()
-        ContentPage.apply_search(page)
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
 
@@ -20,7 +17,7 @@ class ReviewSafetyTests(unittest.TestCase):
               for i in range(150)]
         rows.append({"payload":{"name":"tatil_ozel.jpg","folder":"normal"},
                      "reviewed":False})
-        result=filter_review_rows(rows,query="TATIL")
+        result=filter_review_rows(rows,query="TATİL")
         self.assertEqual(len(result),1)
         self.assertEqual(result[0]["payload"]["name"],"tatil_ozel.jpg")
 
@@ -35,6 +32,9 @@ class ReviewSafetyTests(unittest.TestCase):
         page=Mock()
         ContentPage.filter_search(page,"  TATİL ")
         self.assertEqual(page.review_search,"tatil")
+        page.review_search_timer.start.assert_called_once()
+        page.show_members.assert_not_called()
+        ContentPage.apply_search(page)
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
 
@@ -55,10 +55,10 @@ class ReviewSafetyTests(unittest.TestCase):
                    "payload":{"source":"örnek.jpg"}},
         }
         selected=Mock()
-        selected.data.return_value="one"
+        selected.data.return_value={"content_uid":"one"}
         ContentPage.show_details(page,selected)
         self.assertIn("Model önerisi",page.detail.setText.call_args.args[0])
-        selected.data.return_value="missing"
+        selected.data.return_value={"content_uid":"missing"}
         page.detail.setText.reset_mock()
         ContentPage.show_details(page,selected)
         page.detail.setText.assert_not_called()
@@ -66,8 +66,8 @@ class ReviewSafetyTests(unittest.TestCase):
     def test_selected_items_use_visible_index(self):
         page=Mock()
         page.member_index={"one":{"uid":"one"},"two":{"uid":"two"}}
-        item_one=Mock();item_one.data.return_value="one"
-        item_missing=Mock();item_missing.data.return_value="missing"
+        item_one=Mock();item_one.data.return_value={"content_uid":"one"}
+        item_missing=Mock();item_missing.data.return_value={"content_uid":"missing"}
         page.photos.selectedItems.return_value=[item_one,item_missing]
         self.assertEqual(ContentPage.selected_items(page),[{"uid":"one"}])
 
