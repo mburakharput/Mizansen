@@ -3,7 +3,7 @@ import copy
 import os
 from collections import Counter
 from pathlib import Path
-from PySide6.QtCore import Qt,QSize,QUrl
+from PySide6.QtCore import Qt,QSize,QUrl,QTimer
 from PySide6.QtGui import QIcon,QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
     QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog,QLineEdit)
@@ -92,6 +92,10 @@ class ContentPage(QWidget):
         self.review_search_input=QLineEdit()
         self.review_search_input.setPlaceholderText('Bu grupta dosya adına veya konumuna göre ara…')
         self.review_search_input.setClearButtonEnabled(True)
+        self.review_search_timer=QTimer(self)
+        self.review_search_timer.setSingleShot(True)
+        self.review_search_timer.setInterval(250)
+        self.review_search_timer.timeout.connect(self.apply_search)
         self.review_search_input.textChanged.connect(self.filter_search)
         right_layout.addWidget(self.review_search_input)
         self.photos=QListWidget()
@@ -250,6 +254,9 @@ class ContentPage(QWidget):
 
     def filter_search(self, text):
         self.review_search=normalized(text).strip()
+        self.review_search_timer.start()
+
+    def apply_search(self):
         self.limit=100
         self.show_members()
 
