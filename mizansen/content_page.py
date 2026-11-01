@@ -266,6 +266,7 @@ class ContentPage(QWidget):
             engine.group_members(self.items,self.group),
             self.pending_only, self.review_search)
         self.member_index={row['uid']:row for row in self.members}
+        self.group_title.setToolTip(f'Filtrelenen toplam sonuç: {len(self.members)}. İlk {min(self.limit,len(self.members))} fotoğraf gösterilir.')
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.approve.setText(
             'Filtrelenmiş Sonuçları Onayla'
@@ -277,6 +278,7 @@ class ContentPage(QWidget):
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
         self.append_photo_items(0, min(self.limit, len(self.members)))
         self.more.setEnabled(len(self.members)>self.limit)
+        self.more.setText(f'Sonraki 100 fotoğrafı göster · {min(self.limit,len(self.members))}/{len(self.members)}')
         self.buttons()
 
     def append_photo_items(self, start, end):
@@ -325,6 +327,7 @@ class ContentPage(QWidget):
         self.limit=end
         self.append_photo_items(start,end)
         self.more.setEnabled(end<len(self.members))
+        self.more.setText(f'Sonraki 100 fotoğrafı göster · {end}/{len(self.members)}')
 
     def show_details(self,current,previous=None):
         if current is None:
