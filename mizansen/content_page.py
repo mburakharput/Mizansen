@@ -22,6 +22,7 @@ class ContentPage(QWidget):
         self.items=[]
         self.members=[]
         self.group='review'
+        self.pending_only=False
         self.limit=100
         self.last_journal=None
         layout=QVBoxLayout(self)
@@ -72,6 +73,10 @@ class ContentPage(QWidget):
         self.group_title=QLabel()
         self.group_title.setObjectName('SectionHeading')
         right_layout.addWidget(self.group_title)
+        self.pending_toggle=QPushButton('Yalnızca onay bekleyenleri göster')
+        self.pending_toggle.setCheckable(True)
+        self.pending_toggle.toggled.connect(self.filter_pending)
+        right_layout.addWidget(self.pending_toggle)
         self.photos=QListWidget()
         self.photos.setViewMode(QListWidget.ViewMode.IconMode)
         self.photos.setResizeMode(QListWidget.ResizeMode.Adjust)
@@ -221,8 +226,15 @@ class ContentPage(QWidget):
             self.limit=100
             self.show_members()
 
+    def filter_pending(self, checked):
+        self.pending_only=checked
+        self.limit=100
+        self.show_members()
+
     def show_members(self):
         self.members=engine.group_members(self.items,self.group)
+        if self.pending_only:
+            self.members=[row for row in self.members if not row['reviewed']]
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
@@ -339,6 +351,8 @@ class ContentPage(QWidget):
         self.reload()
 
     def approve_selected_items(self):
+        if self.busy():
+            return
         rows=self.selected_items()
         if not rows:
             QMessageBox.information(self,'Önerileri onayla','Önce onaylamak istediğiniz fotoğrafları seçin.')
@@ -355,6 +369,13 @@ class ContentPage(QWidget):
         self.status.setText(f'{len(rows)} öneri onaylandı; dosyalar yerinde kaldı.')
 
     def approve_group(self):
+        if self.busy() or not self.members:
+            return
+        if not self.confirm('Grubu onayla',
+                            f'{len(self.members)} fotoğrafın kategori kararını onaylamak istiyor musunuz? '
+                            'Fotoğraflar taşınmayacak veya silinmeyecek.',
+                            'Grubu Onayla'):
+            return
         for row in self.members:
             row=copy.deepcopy(row)
             row['reviewed']=True
