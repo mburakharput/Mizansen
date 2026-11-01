@@ -32,6 +32,7 @@ class ContentPage(QWidget):
         self.closing=False
         self.items=[]
         self.members=[]
+        self.member_index={}
         self.group='review'
         self.pending_only=False
         self.review_search=''
@@ -264,6 +265,7 @@ class ContentPage(QWidget):
         self.members=filter_review_rows(
             engine.group_members(self.items,self.group),
             self.pending_only, self.review_search)
+        self.member_index={row['uid']:row for row in self.members}
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.approve.setText(
             'Filtrelenmiş Sonuçları Onayla'
@@ -328,12 +330,14 @@ class ContentPage(QWidget):
         if current is None:
             return
         uid=current.data(Qt.ItemDataRole.UserRole)['content_uid']
-        row=next(r for r in self.members if r['uid']==uid)
+        row=self.member_index.get(uid)
+        if row is None:
+            return
         self.detail.setText(('Kullanıcı onaylı' if row['reviewed'] else 'Model önerisi; doğruluk garantisi değildir')+' · '+row['reason']+'\n'+row['payload']['source'])
 
     def selected_items(self):
         uids={i.data(Qt.ItemDataRole.UserRole)['content_uid'] for i in self.photos.selectedItems()}
-        return [r for r in self.members if r['uid'] in uids]
+        return [self.member_index[uid] for uid in uids if uid in self.member_index]
 
     def confirm(self,title,message,yes):
         box=QMessageBox(QMessageBox.Icon.Question,title,message,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,self)
