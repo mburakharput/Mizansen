@@ -3,6 +3,22 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton
 
 
+def open_step(window, step):
+    """Navigate only; never start analysis or modify photos without an action."""
+    window.navigate("Icerik")
+    page = getattr(window, "content_page", None)
+    if page is None:
+        return
+    target = {
+        "source": "add",
+        "analysis": "analyze",
+        "review": "groups",
+    }.get(step)
+    control = getattr(page, target, None)
+    if control is not None:
+        control.setFocus(Qt.FocusReason.OtherFocusReason)
+
+
 def build_guided_entry(window):
     """Add a guided start to the existing overview without replacing its tools."""
     dashboard = getattr(window, "dashboard", None)
@@ -38,17 +54,17 @@ def build_guided_entry(window):
     outer.addWidget(description)
     steps = QHBoxLayout()
     steps.setSpacing(10)
-    for text, explanation in (
-        ("1 · Kaynak seç", "İşlenecek klasörü veya mevcut arşivi seç."),
-        ("2 · Analiz et", "İçerik ve yüz eşleştirme önerilerini oluştur."),
-        ("3 · İncele ve uygula", "Önerileri kontrol et; taşıma ve silmeyi ayrıca onayla."),
+    for step, text, explanation in (
+        ("source", "1 · Kaynak seç", "İşlenecek klasörü veya mevcut arşivi seç."),
+        ("analysis", "2 · Analiz et", "İçerik ve yüz eşleştirme önerilerini oluştur."),
+        ("review", "3 · İncele ve uygula", "Önerileri kontrol et; taşıma ve silmeyi ayrıca onayla."),
     ):
         column = QVBoxLayout()
         button = QPushButton(text)
         button.setObjectName("GuidedStep")
         button.setAccessibleName(text)
         button.setToolTip(explanation)
-        button.clicked.connect(lambda checked=False: window.navigate("Icerik"))
+        button.clicked.connect(lambda checked=False, selected=step: open_step(window, selected))
         column.addWidget(button)
         detail = QLabel(explanation)
         detail.setWordWrap(True)
