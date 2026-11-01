@@ -103,11 +103,13 @@ class ContentPage(QWidget):
             self.destination.addItem(name,code)
         self.assign=QPushButton('Seçilenlerin Grubunu Değiştir')
         self.assign.clicked.connect(self.assign_selected)
+        self.approve_selected=QPushButton('Seçilenleri Onayla')
+        self.approve_selected.clicked.connect(self.approve_selected_items)
         self.approve=QPushButton('Bu Grubu Onayla')
         self.approve.clicked.connect(self.approve_group)
         self.file=QPushButton('Bu Grubu Kaynakta Klasörle')
         self.file.clicked.connect(self.file_group)
-        for widget in (self.destination,self.assign,self.approve,self.file):
+        for widget in (self.destination,self.assign,self.approve_selected,self.approve,self.file):
             edits.addWidget(widget)
         layout.addLayout(edits)
         deletes=QHBoxLayout()
@@ -142,7 +144,7 @@ class ContentPage(QWidget):
         busy=self.busy()
         for widget in (self.scope,self.add,self.analyze,self.reconcile,self.destination,self.groups,self.face_enroll,self.face_match):
             widget.setEnabled(not busy)
-        for widget in (self.assign,self.approve,self.file,self.trash,self.trash_selected):
+        for widget in (self.assign,self.approve_selected,self.approve,self.file,self.trash,self.trash_selected):
             widget.setEnabled(not busy and bool(self.members))
         self.best_shot.setEnabled(not busy and bool(self.members))
         self.stop.setEnabled(busy)
@@ -335,6 +337,22 @@ class ContentPage(QWidget):
             return
         engine.assign_group(rows,self.destination.currentData())
         self.reload()
+
+    def approve_selected_items(self):
+        rows=self.selected_items()
+        if not rows:
+            QMessageBox.information(self,'Önerileri onayla','Önce onaylamak istediğiniz fotoğrafları seçin.')
+            return
+        if not self.confirm('Seçilenleri onayla',
+                            f'{len(rows)} fotoğrafın mevcut kategori önerisi onaylanacak. Dosyalar taşınmayacak.',
+                            'Onayla'):
+            return
+        for row in rows:
+            approved=copy.deepcopy(row)
+            approved['reviewed']=True
+            engine.save_item(approved)
+        self.reload()
+        self.status.setText(f'{len(rows)} öneri onaylandı; dosyalar yerinde kaldı.')
 
     def approve_group(self):
         for row in self.members:
