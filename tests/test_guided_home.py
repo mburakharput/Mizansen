@@ -1,7 +1,7 @@
 """Regression tests for guided navigation without reading user archives."""
 import unittest
 from unittest.mock import Mock
-from mizansen.guided_home import open_step, select_source, refresh_source_choices, start_guided_analysis
+from mizansen.guided_home import open_step, select_source, refresh_source_choices, start_guided_analysis, stop_guided_analysis, update_guided_progress
 
 
 class GuidedHomeTests(unittest.TestCase):
@@ -57,6 +57,29 @@ class GuidedHomeTests(unittest.TestCase):
         window = Mock(content_page=page)
         self.assertFalse(start_guided_analysis(window))
         page.analyze_scope.assert_not_called()
+
+    def test_progress_mirrors_worker_without_guessing_percentage(self):
+        page = Mock()
+        page.busy.return_value = True
+        page.status.text.return_value = "Çekim serisi karşılaştırılıyor"
+        window = Mock(content_page=page)
+        update_guided_progress(window)
+        window.guided_progress_label.setText.assert_called_once_with(
+            "Analiz çalışıyor: Çekim serisi karşılaştırılıyor")
+        window.guided_analysis_button.setEnabled.assert_called_once_with(False)
+        window.guided_stop_button.setEnabled.assert_called_once_with(True)
+
+    def test_stop_uses_existing_cancel_path(self):
+        page = Mock()
+        page.busy.return_value = True
+        self.assertTrue(stop_guided_analysis(Mock(content_page=page)))
+        page.stop_job.assert_called_once()
+
+    def test_idle_stop_is_noop(self):
+        page = Mock()
+        page.busy.return_value = False
+        self.assertFalse(stop_guided_analysis(Mock(content_page=page)))
+        page.stop_job.assert_not_called()
 
     def test_missing_page_is_safe(self):
         window = Mock(content_page=None)
