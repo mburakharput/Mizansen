@@ -10,7 +10,7 @@ class GuidedHomeTests(unittest.TestCase):
                            ("review", "groups")):
             with self.subTest(step=step):
                 page = Mock()
-                window = Mock(content_page=page)
+                window = Mock(content_page=page, guided_source_combo=None, work_archives=[])
                 open_step(window, step)
                 window.navigate.assert_called_once_with("Icerik")
                 getattr(page, name).setFocus.assert_called_once()
