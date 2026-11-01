@@ -238,7 +238,13 @@ class ContentPage(QWidget):
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
-        for row in self.members[:self.limit]:
+        self.append_photo_items(0, min(self.limit, len(self.members)))
+        self.more.setEnabled(len(self.members)>self.limit)
+        self.buttons()
+
+    def append_photo_items(self, start, end):
+        # Extend the visible page without recreating existing thumbnail widgets.
+        for row in self.members[start:end]:
             payload=row['payload']
             record=dict(content_uid=row['uid'],name=payload['name'],path=payload['source'],kind='Fotoğraf',cloud=payload['kind']=='google_drive',
                 source=payload['archive_name'],folder=payload['folder'],size=row['stamp'].get('size',0),date=payload.get('metadata',''),modified_time=row['stamp'].get('modified',''))
@@ -246,8 +252,6 @@ class ContentPage(QWidget):
             item.setData(Qt.ItemDataRole.UserRole,record)
             item.setToolTip(row['reason']+'\n'+payload['archive_name']+'\n'+payload['source'])
             self.photos.addItem(item)
-        self.more.setEnabled(len(self.members)>self.limit)
-        self.buttons()
 
     def suggest_best_shot(self):
         ids={item.data(Qt.ItemDataRole.UserRole)['content_uid'] for item in self.photos.selectedItems()}
@@ -274,8 +278,16 @@ class ContentPage(QWidget):
         self.start_job(action,ready)
 
     def show_more(self):
-        self.limit+=100
-        self.show_members()
+        if self.busy():
+            return
+        start=self.photos.count()
+        end=min(start+100,len(self.members))
+        if end<=start:
+            self.more.setEnabled(False)
+            return
+        self.limit=end
+        self.append_photo_items(start,end)
+        self.more.setEnabled(end<len(self.members))
 
     def show_details(self,current,previous=None):
         if current is None:
