@@ -76,7 +76,7 @@ def update_guided_progress(window):
     text = page.status.text()
     display.setText(("Analiz çalışıyor: " if active else "Son durum: ") + text)
     history = getattr(window, "guided_history", None)
-    if history is not None and text:
+    if isinstance(history, deque) and text:
         entry = ("Çalışıyor · " if active else "Durum · ") + text
         if not history or history[-1] != entry:
             history.append(entry)
