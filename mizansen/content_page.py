@@ -6,7 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt,QSize,QUrl
 from PySide6.QtGui import QIcon,QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
-    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog)
+    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog,QLineEdit)
 from . import content_engine as engine
 from . import database
 from . import face_ui
@@ -23,6 +23,7 @@ class ContentPage(QWidget):
         self.members=[]
         self.group='review'
         self.pending_only=False
+        self.review_search=''
         self.limit=100
         self.last_journal=None
         layout=QVBoxLayout(self)
@@ -77,6 +78,11 @@ class ContentPage(QWidget):
         self.pending_toggle.setCheckable(True)
         self.pending_toggle.toggled.connect(self.filter_pending)
         right_layout.addWidget(self.pending_toggle)
+        self.review_search_input=QLineEdit()
+        self.review_search_input.setPlaceholderText('Bu grupta dosya adına veya konumuna göre ara…')
+        self.review_search_input.setClearButtonEnabled(True)
+        self.review_search_input.textChanged.connect(self.filter_search)
+        right_layout.addWidget(self.review_search_input)
         self.photos=QListWidget()
         self.photos.setViewMode(QListWidget.ViewMode.IconMode)
         self.photos.setResizeMode(QListWidget.ResizeMode.Adjust)
@@ -231,10 +237,20 @@ class ContentPage(QWidget):
         self.limit=100
         self.show_members()
 
+    def filter_search(self, text):
+        self.review_search=text.casefold().strip()
+        self.limit=100
+        self.show_members()
+
     def show_members(self):
         self.members=engine.group_members(self.items,self.group)
         if self.pending_only:
             self.members=[row for row in self.members if not row['reviewed']]
+        if self.review_search:
+            term=self.review_search
+            self.members=[row for row in self.members
+                          if term in str(row['payload'].get('name','')).casefold()
+                          or term in str(row['payload'].get('folder','')).casefold()]
         self.group_title.setText(engine.GROUPS[self.group]+f' · {len(self.members)} fotoğraf')
         self.photos.clear()
         self.detail.setText('Bir fotoğraf seçince analiz gerekçesi burada görünür.')
