@@ -1,7 +1,7 @@
 """Regression tests for guided navigation without reading user archives."""
 import unittest
 from unittest.mock import Mock
-from mizansen.guided_home import open_step, select_source, refresh_source_choices
+from mizansen.guided_home import open_step, select_source, refresh_source_choices, start_guided_analysis
 
 
 class GuidedHomeTests(unittest.TestCase):
@@ -40,6 +40,23 @@ class GuidedHomeTests(unittest.TestCase):
         page.scope.findData.return_value = -1
         self.assertFalse(select_source(Mock(content_page=page), 99))
         page.scope.setCurrentIndex.assert_not_called()
+
+    def test_explicit_analysis_starts_existing_job(self):
+        page = Mock()
+        page.busy.return_value = False
+        controls = Mock()
+        controls.busy.return_value = False
+        window = Mock(content_page=page, workflow_controls=controls)
+        self.assertTrue(start_guided_analysis(window))
+        window.navigate.assert_called_once_with("Icerik")
+        page.analyze_scope.assert_called_once()
+
+    def test_busy_analysis_does_not_start(self):
+        page = Mock()
+        page.busy.return_value = True
+        window = Mock(content_page=page)
+        self.assertFalse(start_guided_analysis(window))
+        page.analyze_scope.assert_not_called()
 
     def test_missing_page_is_safe(self):
         window = Mock(content_page=None)
