@@ -1,7 +1,7 @@
 """Review filtering and confirmation regression tests on synthetic records."""
 import unittest
 from unittest.mock import Mock, patch
-from mizansen.content_page import ContentPage
+from mizansen.content_page import ContentPage, filter_review_rows
 
 
 class ReviewSafetyTests(unittest.TestCase):
@@ -11,6 +11,22 @@ class ReviewSafetyTests(unittest.TestCase):
         self.assertTrue(page.pending_only)
         self.assertEqual(page.limit,100)
         page.show_members.assert_called_once()
+
+    def test_filtering_before_pagination_includes_later_matches(self):
+        rows=[{"payload":{"name":f"photo_{i}.jpg","folder":"normal"},"reviewed":False}
+              for i in range(150)]
+        rows.append({"payload":{"name":"tatil_ozel.jpg","folder":"normal"},
+                     "reviewed":False})
+        result=filter_review_rows(rows,query="TATIL")
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0]["payload"]["name"],"tatil_ozel.jpg")
+
+    def test_pending_filter_and_folder_search(self):
+        rows=[{"payload":{"name":"a.jpg","folder":"Gezi"},"reviewed":True},
+              {"payload":{"name":"b.jpg","folder":"GEZİ"},"reviewed":False}]
+        self.assertEqual([r["payload"]["name"] for r in
+                          filter_review_rows(rows,pending_only=True,query="gezi")],
+                         ["b.jpg"])
 
     def test_review_search_resets_paging(self):
         page=Mock()
