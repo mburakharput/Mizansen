@@ -10,17 +10,18 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
 from . import content_engine as engine
 from . import database
 from . import face_ui
+from .catalog_search import normalized
 from .sorting_page import Job
 
 
 def filter_review_rows(rows, pending_only=False, query=''):
     """Filter the full reviewed set before applying UI pagination."""
-    term=str(query or '').casefold().strip()
+    term=normalized(query).strip()
     return [row for row in rows
             if (not pending_only or not row.get('reviewed', False))
             and (not term or
-                 term in str(row.get('payload',{}).get('name','')).casefold() or
-                 term in str(row.get('payload',{}).get('folder','')).casefold())]
+                 term in normalized(row.get('payload',{}).get('name','')) or
+                 term in normalized(row.get('payload',{}).get('folder','')))]
 
 
 class ContentPage(QWidget):
@@ -248,7 +249,7 @@ class ContentPage(QWidget):
         self.show_members()
 
     def filter_search(self, text):
-        self.review_search=text.casefold().strip()
+        self.review_search=normalized(text).strip()
         self.limit=100
         self.show_members()
 
