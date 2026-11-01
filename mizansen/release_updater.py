@@ -73,10 +73,23 @@ def _manifest_json(raw):
 def authenticate(config,item):
     """Only our own Ed25519 signature over name, version, size and SHA-256 makes a release installable."""
     try:
-        key=bytes.fromhex(config['signing_public_key']);signature=bytes.fromhex(item['signature'].strip())
+        signature=bytes.fromhex(item['signature'].strip())
         manifest=item['manifest'].encode('ascii');signed=_manifest_json(manifest)
     except (KeyError,ValueError,AttributeError,TypeError): raise UpdateError('İmzalı sürüm kaydı okunamadı.') from None
-    if not update_signature.verify(key,manifest,signature): raise UpdateError('Sürüm kaydının imzası doğrulanamadı.')
+    # A signed transition release may introduce a second trusted key.
+    # Keep the original key trusted until every supported installed version
+    # has safely received the bridge update signed with that original key.
+    primary = config.get('signing_public_key')
+    additional = config.get('additional_signing_public_keys', [])
+    if not isinstance(primary, str) or not isinstance(additional, list) or len(additional) > 2:
+        raise UpdateError('Güvenilir imza anahtarı yapılandırması geçersiz.')
+    keys = [primary, *additional]
+    if any(not isinstance(value, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', value) for value in keys):
+        raise UpdateError('Güvenilir imza anahtarı yapılandırması geçersiz.')
+    if len(set(value.lower() for value in keys)) != len(keys):
+        raise UpdateError('Aynı güvenilir imza anahtarı birden fazla kez tanımlanmış.')
+    if not any(update_signature.verify(bytes.fromhex(value), manifest, signature) for value in keys):
+        raise UpdateError('Sürüm kaydının imzası doğrulanamadı.')
     expected=dict(schema=1,app=config['asset_prefix'],version=item['version'],tag=config['tag_prefix']+item['version'],name=item['name'],size=item['size'],sha256=item['sha256'])
     if signed!=expected or type(signed.get('schema')) is not int or type(signed.get('size')) is not int: raise UpdateError('İmzalı kayıt kurulum bilgileriyle eşleşmiyor.')
 
