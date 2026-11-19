@@ -37,3 +37,31 @@ class DuplicateAnalysisTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class DuplicateIndexTests(unittest.TestCase):
+    def test_band_index_covers_four_bit_changes(self):
+        from mizansen.duplicate_analysis import _bands
+        baseline=0x0123456789ABCDEF
+        for mask in (1,15,0xF000000000000000,0x1000100010001000):
+            candidate=baseline^mask
+            self.assertLessEqual((candidate^baseline).bit_count(),4)
+            self.assertTrue(set(_bands(baseline)) & set(_bands(candidate)))
+
+    def test_index_matches_exhaustive_pairs(self):
+        from unittest.mock import patch
+        from mizansen.duplicate_analysis import compare_previews
+        numbers=[0x0123456789ABCDEF,0x0123456789ABCDEE,0x0123456789ABC000,0x987654321FEDCBA0]
+        rows=[{'uid':str(i),'thumbnail':str(i),'payload':{'kind':'Fotoğraf'}} for i in range(len(numbers))]
+        def fake_fingerprint(data):
+            index=int(data.decode('ascii'))
+            return str(index),numbers[index]
+        with patch('mizansen.duplicate_analysis.preview_fingerprint',side_effect=fake_fingerprint):
+            actual=compare_previews(rows,lambda row:row['uid'].encode(),max_distance=4)
+        expected=[]
+        for later in range(len(numbers)):
+            for earlier in range(later):
+                distance=(numbers[earlier]^numbers[later]).bit_count()
+                if distance<=4:
+                    expected.append((str(earlier),str(later),'visual',distance))
+        self.assertEqual(actual,expected)
