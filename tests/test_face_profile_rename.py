@@ -38,6 +38,14 @@ class RenamePersonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             faces.rename_person(1,'family:Ayşe','Ayşe:Invalid')
 
+    def test_collision_with_existing_profile_rejected(self):
+        with faces.database() as db:
+            db.execute("INSERT INTO samples VALUES(?,?,?,?,?)",
+                       ('1','family:Zeynep','family','hash-extra','[0,1]'))
+        with self.assertRaises(ValueError):
+            faces.rename_person(1,'family:Ayşe','Zeynep')
+        self.assertEqual(len([s for s in faces.profiles(1) if s['person']=='family:Ayşe']),2)
+
     def test_same_name_is_no_op(self):
         self.assertEqual(faces.rename_person(1,'family:Ayşe','Ayşe'),0)
 
