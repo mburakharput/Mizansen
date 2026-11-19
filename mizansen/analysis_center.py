@@ -22,6 +22,7 @@ class AnalysisWorker(QObject):
             from .duplicate_analysis import compare_previews
             from .quality_analysis import rank_review_candidates
             from .memory_suggestions import suggest_memories
+            from .archive_health import audit_indexed_items
             def read_preview(row):
                 path=Path(row.get('thumbnail') or '')
                 try:
@@ -40,9 +41,20 @@ class AnalysisWorker(QObject):
                 ranked=rank_review_candidates(self.rows,read_preview,cancelled=self.stop)
                 lines=[f"{(row.get('payload') or {}).get('name',row['uid'])} · "+', '.join(metrics['flags'])
                        for row,metrics in ranked if metrics['flags']]
-            else:
+            elif self.mode==3:
                 memories=suggest_memories(self.rows,cancelled=self.stop)
                 lines=[f"{m['date']} · {m['label']} · {m['count']} fotoğraf (sanal öneri)" for m in memories]
+            else:
+                audit=audit_indexed_items(self.rows,cancelled=self.stop)
+                labels={'missing_uid':'Eksik kayıt kimliği',
+                        'missing_archive_id':'Eksik arşiv kimliği',
+                        'missing_name':'Eksik dosya adı',
+                        'missing_capture_date':'Çekim tarihi yok',
+                        'missing_preview_cache':'Önizleme önbelleği eksik'}
+                lines=[f"{entry['name'] or '(adsız kayıt)'} · "+', '.join(labels.get(issue,issue) for issue in entry['issues'])
+                       for entry in audit['warnings']]
+                lines.insert(0,f"Sağlık özeti: {audit['checked']} etkin katalog kaydı · {len(audit['warnings'])} uyarılı kayıt. "
+                               "Eksik önizleme orijinal dosyanın kayıp olduğunu göstermez.")
             self.completed.emit(lines)
         except Exception as error:
             self.failed.emit('Analiz tamamlanamadı: '+str(error))
@@ -60,7 +72,7 @@ class AnalysisCenter(QDialog):
         layout.addWidget(QLabel('Yalnızca indekslenmiş önizlemeler incelenir. Fotoğraflar değiştirilmez.'))
         filters=QHBoxLayout()
         self.mode=QComboBox()
-        self.mode.addItems(['Görsel arama (CLIP)','Benzer fotoğraflar','Kalite uyarıları','Anı önerileri'])
+        self.mode.addItems(['Görsel arama (CLIP)','Benzer fotoğraflar','Kalite uyarıları','Anı önerileri','Arşiv sağlığı'])
         filters.addWidget(self.mode)
         self.query=QLineEdit()
         self.query.setPlaceholderText('İngilizce görsel açıklama yazın…')
