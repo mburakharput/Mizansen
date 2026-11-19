@@ -985,6 +985,10 @@ class MizansenWindow(QMainWindow):
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_visible_gallery)
         top_layout.addWidget(self.search, 1)
+        self.analysis_button = QPushButton('Akıllı İnceleme')
+        self.analysis_button.setToolTip('Görsel arama, benzer fotoğraf ve kalite önerileri')
+        self.analysis_button.clicked.connect(self.open_analysis_center)
+        top_layout.addWidget(self.analysis_button)
         self.source_combo.setMinimumWidth(190)
         self.source_combo.setMaximumWidth(290)
         top_layout.addWidget(self.source_combo)
@@ -1064,6 +1068,18 @@ class MizansenWindow(QMainWindow):
         self.splitter.setSizes([215, 1000])
         self.tabs.setCurrentIndex(1)
         root_layout.setContentsMargins(12, 12, 12, 12)
+
+    def open_analysis_center(self):
+        from .analysis_center import AnalysisCenter
+        center = getattr(self, '_analysis_center', None)
+        if center is None:
+            center = AnalysisCenter(self, archive_id=self.source_combo.currentData())
+            self._analysis_center = center
+        else:
+            center.archive_id = self.source_combo.currentData()
+        center.show()
+        center.raise_()
+        center.activateWindow()
 
     def _gallery_shell_navigate(self, key):
         if not hasattr(self, 'pages'):
