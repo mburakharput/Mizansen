@@ -33,7 +33,7 @@ def manage(page):
               "kimlikler değiştirilmez. İlgili örnekleri kişi kayıtlarında "
               "kontrol edin.")
         QMessageBox.information(page, 'Kişi örnekleri denetimi',
-                                summary+'\\n\\n'+('\\n'.join(descriptions)+'\\n\\n'
+                                summary+'\n\n'+('\n'.join(descriptions)+'\n\n'
                                 if descriptions else '')+note)
         return
     if choice==choices[-1]:
