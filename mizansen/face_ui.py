@@ -11,9 +11,31 @@ def manage(page):
         return
     counts=Counter((r['person'],r['role']) for r in faces.profiles(archive))
     status='\n'.join(f"{faces.ROLES[role] if person in ('self','spouse') else person}: {count} örnek" for (person,role),count in counts.items()) or 'Henüz kişi tanıtılmadı.'
-    choices=list(faces.ROLES.values())+['Kişi Kaydını Sil']
+    choices=list(faces.ROLES.values())+['Kişi Örneklerini Denetle', 'Kişi Kaydını Sil']
     choice,ok=QInputDialog.getItem(page,'Kişileri tanıt',status+'\n\nHer örnekte yalnızca bir kişinin yüzü net görünmeli.\nHer kişi için farklı açılardan 3–5 örnek önerilir.\nEkleyeceğiniz kişi:',choices,0,False)
     if not ok: return
+    if choice=='Kişi Örneklerini Denetle':
+        from .face_sample_audit import audit_face_samples
+        report=audit_face_samples(faces.profiles(archive), archive=archive)
+        summary=(f"{report['people']} kişi · {report['samples']} yüz örneği · "
+                 f"{report['invalid_samples']} geçersiz örnek · "
+                 f"{len(report['warnings'])} inceleme uyarısı")
+        descriptions=[]
+        for warning in report['warnings'][:20]:
+            if warning['issue']=='inconsistent_same_person':
+                descriptions.append(f"• {warning['person_a']}: tutarsız örnekler")
+            else:
+                descriptions.append(f"• {warning['person_a']} / {warning['person_b']}: "
+                                    "farklı kişilere çok benzer örnekler")
+        if len(report['warnings'])>20:
+            descriptions.append('• Daha fazla uyarı mevcut.')
+        note=("Bu yalnızca inceleme önerisidir. Yüzler birleştirilmez, "
+              "kimlikler değiştirilmez. İlgili örnekleri kişi kayıtlarında "
+              "kontrol edin.")
+        QMessageBox.information(page, 'Kişi örnekleri denetimi',
+                                summary+'\\n\\n'+('\\n'.join(descriptions)+'\\n\\n'
+                                if descriptions else '')+note)
+        return
     if choice==choices[-1]:
         if not counts: return
         people=list(dict.fromkeys(r['person'] for r in faces.profiles(archive)))
