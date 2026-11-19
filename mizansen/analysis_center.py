@@ -21,6 +21,7 @@ class AnalysisWorker(QObject):
             from .semantic_search import search_indexed_photos
             from .duplicate_analysis import compare_previews
             from .quality_analysis import rank_review_candidates
+            from .memory_suggestions import suggest_memories
             def read_preview(row):
                 path=Path(row.get('thumbnail') or '')
                 try:
@@ -35,10 +36,13 @@ class AnalysisWorker(QObject):
                 names={str(row['uid']):(row.get('payload') or {}).get('name',row['uid']) for row in self.rows}
                 lines=[f"{names.get(a,a)} ↔ {names.get(b,b)} · "+('Aynı önizleme' if kind=='exact' else f'Görsel benzer (mesafe: {distance})')
                        for a,b,kind,distance in pairs]
-            else:
+            elif self.mode==2:
                 ranked=rank_review_candidates(self.rows,read_preview,cancelled=self.stop)
                 lines=[f"{(row.get('payload') or {}).get('name',row['uid'])} · "+', '.join(metrics['flags'])
                        for row,metrics in ranked if metrics['flags']]
+            else:
+                memories=suggest_memories(self.rows,cancelled=self.stop)
+                lines=[f"{m['date']} · {m['label']} · {m['count']} fotoğraf (sanal öneri)" for m in memories]
             self.completed.emit(lines)
         except Exception as error:
             self.failed.emit('Analiz tamamlanamadı: '+str(error))
@@ -56,7 +60,7 @@ class AnalysisCenter(QDialog):
         layout.addWidget(QLabel('Yalnızca indekslenmiş önizlemeler incelenir. Fotoğraflar değiştirilmez.'))
         filters=QHBoxLayout()
         self.mode=QComboBox()
-        self.mode.addItems(['Görsel arama (CLIP)','Benzer fotoğraflar','Kalite uyarıları'])
+        self.mode.addItems(['Görsel arama (CLIP)','Benzer fotoğraflar','Kalite uyarıları','Anı önerileri'])
         filters.addWidget(self.mode)
         self.query=QLineEdit()
         self.query.setPlaceholderText('İngilizce görsel açıklama yazın…')
