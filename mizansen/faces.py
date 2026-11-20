@@ -42,6 +42,53 @@ def forget(archive,person):
             item.update(label='review',labels=['review'],confidence=0,reason='Kişi kayıtları değişti; yüzleri yeniden eşleştirin.')
             engine.save_item(item)
 
+
+def rename_person(archive, old_person, new_name):
+    """Rename one private face profile, never changing its group or photos.
+
+    This is an explicit user action. Existing manually approved labels survive.
+    """
+    if archive is None:
+        raise ValueError('Tek bir arşiv seçin.')
+    if not isinstance(old_person,str) or not old_person:
+        raise ValueError('Kişi kaydı seçin.')
+    if not isinstance(new_name,str):
+        raise ValueError('Geçerli bir isim girin.')
+    name=new_name.strip()
+    if not name or len(name)>60 or any(ord(ch)<32 for ch in name) or ':' in name:
+        raise ValueError('İsim 1-60 karakter olmalı ve kontrol karakteri içeremez.')
+    if not DB.exists():
+        raise ValueError('Kişi kaydı bulunamadı.')
+    with database() as db:
+        existing=db.execute('SELECT person,role FROM samples WHERE archive=?',(str(archive),)).fetchall()
+        matching=[row for row in existing if row['person']==old_person]
+        if not matching:
+            raise ValueError('Bu arşivde kişi kaydı bulunamadı.')
+        roles={row['role'] for row in matching}
+        if len(roles)!=1 or next(iter(roles)) not in ('family','friends'):
+            raise ValueError('Yalnızca aile veya arkadaş kişi isimleri değiştirilebilir.')
+        role=next(iter(roles))
+        new_person=role+':'+name
+        if any(row['person'].casefold()==new_person.casefold() and row['person']!=old_person
+               for row in existing):
+            raise ValueError('Bu isimde bir kişi zaten kayıtlı.')
+        if new_person==old_person:
+            return 0
+        result=db.execute('UPDATE samples SET person=? WHERE archive=? AND person=?',
+                          (new_person,str(archive),old_person))
+        changed=result.rowcount
+    # Revoke only unreviewed automatic face decisions after changing references.
+    from . import content_engine as engine
+    for item in engine.all_items(archive):
+        if (item.get('state')=='active' and not item.get('reviewed')
+                and str(item.get('model') or '').startswith('sface|')):
+            updated=dict(item)
+            updated.update(label='review',labels=['review'],confidence=0,
+                           reason='Kişi kaydı değişti; yüzleri yeniden eşleştirin.')
+            engine.save_item(updated)
+    return changed
+
+
 class FaceModel:
     def __init__(self):
         import cv2

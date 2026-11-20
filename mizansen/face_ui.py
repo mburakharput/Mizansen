@@ -11,7 +11,7 @@ def manage(page):
         return
     counts=Counter((r['person'],r['role']) for r in faces.profiles(archive))
     status='\n'.join(f"{faces.ROLES[role] if person in ('self','spouse') else person}: {count} örnek" for (person,role),count in counts.items()) or 'Henüz kişi tanıtılmadı.'
-    choices=list(faces.ROLES.values())+['Kişi Örneklerini Denetle', 'Kişi Kaydını Sil']
+    choices=list(faces.ROLES.values())+['Kişi Örneklerini Denetle', 'Kişi Adını Değiştir', 'Kişi Kaydını Sil']
     choice,ok=QInputDialog.getItem(page,'Kişileri tanıt',status+'\n\nHer örnekte yalnızca bir kişinin yüzü net görünmeli.\nHer kişi için farklı açılardan 3–5 örnek önerilir.\nEkleyeceğiniz kişi:',choices,0,False)
     if not ok: return
     if choice=='Kişi Örneklerini Denetle':
@@ -35,6 +35,31 @@ def manage(page):
         QMessageBox.information(page, 'Kişi örnekleri denetimi',
                                 summary+'\n\n'+('\n'.join(descriptions)+'\n\n'
                                 if descriptions else '')+note)
+        return
+    if choice=='Kişi Adını Değiştir':
+        people=list(dict.fromkeys(r['person'] for r in faces.profiles(archive)
+                                  if r['role'] in ('family','friends')))
+        if not people:
+            QMessageBox.information(page,'Kişi adını değiştir','Adı değiştirilebilecek aile veya arkadaş kaydı yok.')
+            return
+        person,ok=QInputDialog.getItem(page,'Kişi adını değiştir',
+                                       'Adını değiştireceğiniz kişiyi seçin:',people,0,False)
+        if not ok: return
+        default=person.partition(':')[2]
+        new_name,ok=QInputDialog.getText(page,'Kişi adını değiştir','Yeni kişi adı:',text=default)
+        if not ok: return
+        if QMessageBox.question(page,'Kişi adını değiştir',
+                'Yalnızca bu arşivdeki yüz referansı adı değiştirilecek.\\n'
+                'Onaylanmış fotoğraf grupları korunacak. Devam edilsin mi?',
+                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
+            return
+        try:
+            changed=faces.rename_person(archive,person,new_name)
+        except (ValueError,OSError) as error:
+            QMessageBox.warning(page,'Kişi adı değiştirilemedi',str(error))
+            return
+        page.status.setText(f'{changed} yüz örneğinin kişi adı güncellendi. Yüzleri Eşleştir ile önerileri yenileyin.')
         return
     if choice==choices[-1]:
         if not counts: return
