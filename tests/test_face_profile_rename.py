@@ -50,7 +50,7 @@ class RenamePersonTests(unittest.TestCase):
         self.assertEqual(faces.rename_person(1,'family:Ayşe','Ayşe'),0)
 
     def test_missing_and_unsafe_name_rejected(self):
-        for name in ('','A'*61,'Ali\\nVeli','Anne:Zeynep'):
+        for name in ('','A'*61,'Ali\nVeli','Anne:Zeynep'):
             with self.subTest(name=name):
                 with self.assertRaises(ValueError):
                     faces.rename_person(1,'family:Ayşe',name)
