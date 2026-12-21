@@ -49,6 +49,7 @@ class FastClassifier:
         self.tokenizer=tokenizer
         ids=np.array([r.ids for r in tokenizer.encode_batch(texts)],dtype=np.int64)
         text_session=ort.InferenceSession(str(root/'text_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
+        self.text_session=text_session
         self.texts=normalize(text_session.run(['text_embeds'],{'input_ids':ids})[0])
         self.vision=ort.InferenceSession(str(root/'vision_model_quantized.onnx'),sess_options=options,providers=['CPUExecutionProvider'])
         self.codes=list(PROMPTS)
@@ -68,6 +69,18 @@ class FastClassifier:
 
     def embed(self,image_bytes):
         return normalize(self.vision.run(['image_embeds'],{'pixel_values':self.tensor(image_bytes)})[0])[0]
+
+    def embed_text(self,query):
+        """Encode a search query with the already loaded, verified CLIP text model.
+
+        CLIP's packaged tokenizer/model is English-oriented. Callers must not
+        silently promise Turkish-language semantic accuracy.
+        """
+        query=str(query or '').strip()
+        if not query or len(query)>512:
+            raise ValueError('Arama metni 1-512 karakter arasında olmalı.')
+        ids=np.asarray([self.tokenizer.encode(query).ids],dtype=np.int64)
+        return normalize(self.text_session.run(['text_embeds'],{'input_ids':ids})[0])[0]
 
     def predict(self,image_bytes):
         embedding=self.embed(image_bytes)[None,:]
