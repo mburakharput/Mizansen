@@ -78,7 +78,9 @@ class ContentPage(QWidget):
         self.groups.setMinimumWidth(235)
         self.groups.setMaximumWidth(300)
         self.groups.setSpacing(2)
+        self._people_expanded=False
         self.groups.currentItemChanged.connect(self.choose_group)
+        self.groups.itemClicked.connect(self._on_group_item_clicked)
         splitter.addWidget(self.groups)
         right=QWidget()
         right_layout=QVBoxLayout(right)
@@ -244,18 +246,41 @@ class ContentPage(QWidget):
         for code,name in engine.GROUPS.items():
             members=cached_group_members(self.group_cache,code)
             icon_txt=icons.get(code,'📁')
-            prefix='   ↳ ' if code in sub_people else ''
-            item=QListWidgetItem(f'{prefix}{icon_txt}  {name}  ({len(members)})')
+            if code=='people':
+                caret='▾ ' if self._people_expanded else '▸ '
+                item=QListWidgetItem(f'{caret}{icon_txt}  {name}  ({len(members)})')
+            else:
+                prefix='   ↳ ' if code in sub_people else ''
+                item=QListWidgetItem(f'{prefix}{icon_txt}  {name}  ({len(members)})')
             item.setData(Qt.ItemDataRole.UserRole,code)
             cover=next((r.get('thumbnail') for r in members if r.get('thumbnail')),None)
             if cover:
                 item.setIcon(QIcon(cover))
             self.groups.addItem(item)
+            if code in sub_people:
+                item.setHidden(not self._people_expanded)
             if code==self.group:
                 self.groups.setCurrentItem(item)
         self.groups.blockSignals(False)
         self.summary.setText(f'{active} analiz edilmiş fotoğraf · {pending} sonucu kontrol edilecek çöp işlemi. Aynı fotoğraf birden fazla etikette görünebilir.')
         self.show_members()
+
+    def _on_group_item_clicked(self,item):
+        if item is None:
+            return
+        if item.data(Qt.ItemDataRole.UserRole)=='people':
+            self._people_expanded=not self._people_expanded
+            sub_people={'self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people'}
+            for idx in range(self.groups.count()):
+                row=self.groups.item(idx)
+                code=row.data(Qt.ItemDataRole.UserRole)
+                if code=='people':
+                    txt=row.text()
+                    if txt.startswith(('▾ ','▸ ')):
+                        txt=txt[2:]
+                    row.setText(('▾ ' if self._people_expanded else '▸ ')+txt)
+                elif code in sub_people:
+                    row.setHidden(not self._people_expanded)
 
     def choose_group(self,current,previous=None):
         if current is not None:
