@@ -1,5 +1,6 @@
 """Fast EXIF date + GPS extraction and cached reverse geocoding (online + offline)."""
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -90,6 +91,7 @@ def _extract_video_metadata(path):
             timeout=6,
             encoding='utf-8',
             errors='replace',
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
         )
         if proc.returncode != 0 or not proc.stdout:
             return result
