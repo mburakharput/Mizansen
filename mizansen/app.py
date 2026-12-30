@@ -124,6 +124,8 @@ def main():
     from .update_config import CONFIG
     from . import release_updater
     window._updater=install_qt(window,CONFIG,release_updater,auto_check=getattr(sys,'frozen',False))
+    from .toast import install_toast_notifications
+    install_toast_notifications(window)
     window.show()
     if '--self-test' not in sys.argv:
         window.nav_buttons['HizliTasnif'].click()

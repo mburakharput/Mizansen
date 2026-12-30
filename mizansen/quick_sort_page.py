@@ -47,6 +47,7 @@ from .auto_sorter import (
 )
 from .face_clustering import rename_cluster_in_plan
 from .paths import BASE
+from .toast import show_toast
 from .watch_folder import WatchFolderMonitor
 
 PREFS_PATH = BASE / 'quick_sort_settings.json'
@@ -772,9 +773,9 @@ class QuickSortPage(QWidget):
             space_note = f" · {format_bytes(applied['saved_bytes'])} yer açıldı" if applied.get('saved_bytes') else ''
             del_note = f", {applied['deleted']} tekrarlı silindi{space_note}" if applied.get('deleted') else ''
             err_note = f" · {len(applied['errors'])} hata" if applied['errors'] else ''
-            self.summary_label.setText(
-                f"Tamamlandı: {applied['moved']} dosya ayrıldı{del_note} ({len(s['years'])} yıl · {detail}){err_note}"
-            )
+            msg = f"Tamamlandı: {applied['moved']} dosya ayrıldı{del_note} ({len(s['years'])} yıl · {detail}){err_note}"
+            self.summary_label.setText(msg)
+            show_toast(self.window, msg, kind='warning' if applied['errors'] else 'success', title='Hızlı Tasnif')
         else:
             has_work = s['to_move'] > 0 or s['to_delete'] > 0
             self.apply_btn.setEnabled(has_work)
@@ -816,9 +817,9 @@ class QuickSortPage(QWidget):
         space_note = f" · {format_bytes(result['saved_bytes'])} yer açıldı" if result.get('saved_bytes') else ''
         del_note = f", {result['deleted']} tekrarlı silindi{space_note}" if result.get('deleted') else ''
         err_note = f" · {len(result['errors'])} hata" if result['errors'] else ''
-        self.summary_label.setText(
-            f"Tamamlandı: {result['moved']} dosya ayrıldı{del_note}{err_note}."
-        )
+        msg = f"Tamamlandı: {result['moved']} dosya ayrıldı{del_note}{err_note}."
+        self.summary_label.setText(msg)
+        show_toast(self.window, msg, kind='warning' if result['errors'] else 'success', title='Tasnif Tamamlandı')
 
     def undo_last(self):
         if not self.last_journal or not Path(self.last_journal).exists():
@@ -826,7 +827,9 @@ class QuickSortPage(QWidget):
             return
         result = undo_journal(self.last_journal)
         err_note = f" · {len(result['errors'])} hata" if result['errors'] else ''
-        self.summary_label.setText(f"Geri alındı: {result['restored']} dosya eski konumuna döndü{err_note}.")
+        msg = f"Geri alındı: {result['restored']} dosya eski konumuna döndü{err_note}."
+        self.summary_label.setText(msg)
+        show_toast(self.window, msg, kind='warning' if result['errors'] else 'info', title='Geri Al')
         self.apply_btn.setEnabled(False)
 
     def _on_error(self, message):

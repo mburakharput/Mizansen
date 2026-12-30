@@ -855,7 +855,7 @@ class MizansenWindow(QMainWindow):
                 if index >= 0:
                     self.source_combo.setCurrentIndex(index)
                 return
-        QMessageBox.information(self, 'Arsiv', 'Bu turde kayitli arsiv bulunamadi.')
+        QMessageBox.information(self, 'Arşiv', 'Bu türde kayıtlı arşiv bulunamadı.')
 
     def select_combined(self):
         index = self.source_combo.findData('__all__')
