@@ -57,6 +57,8 @@ def main():
             if term in button.text():
                 button.setText(term)
                 button.setIcon(app.style().standardIcon(icon))
+                if term == 'Birleşik Görünüm':
+                    button.setVisible(False)
     for label in window.findChildren(QLabel):
         if label.text() == 'KUTUPHANE':
             label.setText('KÜTÜPHANE')

@@ -384,7 +384,7 @@ class MizansenWindow(QMainWindow):
 
     def load_combined(self):
         self.tree.clear()
-        root_item = QTreeWidgetItem(['Tum Arsivler - Birlesik Liste'])
+        root_item = QTreeWidgetItem(['Tüm Arşivler'])
         root_item.setData(0, ROLE, '__all__')
         self.tree.addTopLevelItem(root_item)
         with database.connect() as db:
