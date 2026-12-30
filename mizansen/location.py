@@ -1,7 +1,9 @@
 """Fast EXIF date + GPS extraction and cached reverse geocoding (online + offline)."""
 import json
 import re
+import shutil
 import sqlite3
+import subprocess
 import threading
 import time
 import urllib.error
@@ -57,11 +59,71 @@ def _dms_to_decimal(dms, ref):
     return round(decimal, 6)
 
 
+def parse_iso6709_location(text):
+    """Parse QuickTime/MP4 ISO-6709 coordinates such as '+41.0082+028.9784/'."""
+    if not text:
+        return None
+    m = re.match(r'^([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)', str(text).strip())
+    if not m:
+        return None
+    try:
+        lat = round(float(m.group(1)), 6)
+        lon = round(float(m.group(2)), 6)
+    except ValueError:
+        return None
+    if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0 and not (lat == 0.0 and lon == 0.0):
+        return (lat, lon)
+    return None
+
+
+def _extract_video_metadata(path):
+    """Read creation_time and ISO-6709 GPS from MP4/MOV/MKV via ffprobe if available."""
+    result = {'capture_date': None, 'date_source': '', 'gps': None}
+    ffprobe = shutil.which('ffprobe')
+    if not ffprobe:
+        return result
+    try:
+        proc = subprocess.run(
+            [ffprobe, '-v', 'quiet', '-print_format', 'json', '-show_format', str(path)],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            encoding='utf-8',
+            errors='replace',
+        )
+        if proc.returncode != 0 or not proc.stdout:
+            return result
+        tags = (json.loads(proc.stdout).get('format') or {}).get('tags') or {}
+        lower_tags = {k.lower(): v for k, v in tags.items()}
+        raw_time = lower_tags.get('creation_time') or lower_tags.get('com.apple.quicktime.creationdate')
+        if raw_time:
+            try:
+                clean = str(raw_time).strip().replace('Z', '+00:00')
+                result['capture_date'] = datetime.fromisoformat(clean).replace(tzinfo=None)
+                result['date_source'] = 'Video metaveri'
+            except ValueError:
+                pass
+        raw_loc = (
+            lower_tags.get('com.apple.quicktime.location.iso6709')
+            or lower_tags.get('location')
+            or lower_tags.get('location-eng')
+        )
+        gps = parse_iso6709_location(raw_loc)
+        if gps:
+            result['gps'] = gps
+    except Exception:
+        return result
+    return result
+
+
 def extract_exif_metadata(path):
     """Return dict with capture_date (datetime|None), date_source (str), gps ((lat,lon)|None)."""
     p = Path(path)
+    ext = p.suffix.lower()
+    if ext in {'.mp4', '.mov', '.m4v', '.3gp', '.mkv', '.webm'}:
+        return _extract_video_metadata(p)
     result = {'capture_date': None, 'date_source': '', 'gps': None}
-    if p.suffix.lower() not in {'.jpg', '.jpeg', '.tif', '.tiff', '.webp', '.heic', '.heif'}:
+    if ext not in {'.jpg', '.jpeg', '.tif', '.tiff', '.webp', '.heic', '.heif'}:
         return result
     try:
         with Image.open(p) as image:

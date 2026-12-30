@@ -1,15 +1,24 @@
-"""One-step drag-and-drop Quick Auto-Sort page for Mizansen (Place/Time and People)."""
+"""One-step drag-and-drop Quick Auto-Sort page for Mizansen.
+
+Includes: Place/Time (EXIF + Video GPS + OSM cache), Trip/Event clustering,
+People (registered & automatic face clustering with rename), exact duplicate
+auto-delete (Recycle Bin) / separation, blur separation, Watch Folder, and Undo.
+"""
 import threading
 from pathlib import Path
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QProgressBar,
     QPushButton,
@@ -25,6 +34,8 @@ from .auto_sorter import (
     latest_journal,
     undo_journal,
 )
+from .face_clustering import rename_cluster_in_plan
+from .watch_folder import WatchFolderMonitor
 
 
 class _PlanWorker(QThread):
@@ -32,13 +43,12 @@ class _PlanWorker(QThread):
     finished_plan = Signal(dict)
     failed = Signal(str)
 
-    def __init__(self, inputs, dest_root, mode, online_location, auto_apply, cancel_event):
+    def __init__(self, inputs, dest_root, mode, opts, cancel_event):
         super().__init__()
         self.inputs = inputs
         self.dest_root = dest_root
         self.mode = mode
-        self.online_location = online_location
-        self.auto_apply = auto_apply
+        self.opts = opts
         self.cancel_event = cancel_event
 
     def run(self):
@@ -47,12 +57,16 @@ class _PlanWorker(QThread):
                 self.inputs,
                 self.dest_root,
                 mode=self.mode,
-                online_location=self.online_location,
+                online_location=self.opts['online_location'],
+                group_events=self.opts['group_events'],
+                duplicate_mode=self.opts['duplicate_mode'],
+                separate_blurry=self.opts['separate_blurry'],
                 progress=lambda i, t, n: self.progressed.emit(i, t, n),
                 cancel_event=self.cancel_event,
             )
             applied = None
-            if self.auto_apply and not self.cancel_event.is_set() and plan['summary']['to_move'] > 0:
+            has_work = plan['summary']['to_move'] > 0 or plan['summary']['to_delete'] > 0
+            if self.opts['auto_apply'] and not self.cancel_event.is_set() and has_work:
                 applied = apply_auto_plan(
                     plan,
                     progress=lambda i, t, n: self.progressed.emit(i, t, n),
@@ -86,6 +100,34 @@ class _ApplyWorker(QThread):
             self.failed.emit(str(exc))
 
 
+class _RenameClustersDialog(QDialog):
+    def __init__(self, clusters, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Yüz Kümelerini Adlandır')
+        self.setMinimumWidth(380)
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel('Algılanan yüz kümelerine isim ver (boş bırakılanlar aynı kalır):'))
+        form = QFormLayout()
+        self.inputs = {}
+        for info in clusters:
+            edit = QLineEdit()
+            edit.setPlaceholderText(info['label'])
+            sample_names = ', '.join(Path(s).name for s in info.get('samples', [])[:2])
+            label_text = f"{info['label']} ({info['count']} fotoğraf)"
+            if sample_names:
+                edit.setToolTip(f'Örnekler: {sample_names}')
+            form.addRow(label_text, edit)
+            self.inputs[info['label']] = edit
+        lay.addLayout(form)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        lay.addWidget(buttons)
+
+    def mapping(self):
+        return {old: edit.text().strip() for old, edit in self.inputs.items() if edit.text().strip()}
+
+
 class DropZone(QFrame):
     paths_dropped = Signal(list)
 
@@ -93,14 +135,17 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.setObjectName('QuickDropZone')
-        self.setMinimumHeight(130)
+        self.setMinimumHeight(120)
         self._set_hover(False)
         lay = QVBoxLayout(self)
         lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title = QLabel('Fotoğrafları veya klasörü buraya sürükleyip bırak')
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet('font-size: 16px; font-weight: 600;')
-        sub = QLabel('Yer–Zaman (EXIF + GPS) veya Kişiler moduna göre anında klasörlere ayrılır. Geri Al her zaman aktiftir.')
+        sub = QLabel(
+            'Yer–Zaman (fotoğraf + video GPS), gezi/etkinlik, kişi kümeleme, '
+            'tekrarlı silme/ayırma ve bulanık kare filtresi tek ekranda.'
+        )
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setWordWrap(True)
         lay.addWidget(title)
@@ -141,34 +186,57 @@ class QuickSortPage(QWidget):
         self.dest_override = None
         self.worker = None
         self.cancel_event = threading.Event()
+        self.watch_monitor = None
+        self.watch_timer = QTimer(self)
+        self.watch_timer.setInterval(2000)
+        self.watch_timer.timeout.connect(self._poll_watch_folder)
         self._build_ui()
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 18, 20, 18)
-        root.setSpacing(12)
+        root.setContentsMargins(20, 16, 20, 16)
+        root.setSpacing(10)
 
         header = QLabel('Hızlı Otomatik Tasnif')
         header.setStyleSheet('font-size: 22px; font-weight: 700;')
         root.addWidget(header)
 
-        # Controls row
-        controls = QHBoxLayout()
-        controls.addWidget(QLabel('Düzen:'))
+        # Row 1: Mode + duplicate policy
+        row1 = QHBoxLayout()
+        row1.addWidget(QLabel('Düzen:'))
         self.mode_combo = QComboBox()
         self.mode_combo.addItem('Yer – Zaman (Yıl / Ay / Konum)', 'place_time')
-        self.mode_combo.addItem('Kişiler (Kişi / Yıl / Ay)', 'people')
-        controls.addWidget(self.mode_combo)
+        self.mode_combo.addItem('Kişiler (Kayıtlı Profiller)', 'people')
+        self.mode_combo.addItem('Kişiler (Otomatik Kümeleme)', 'people_cluster')
+        row1.addWidget(self.mode_combo)
 
-        self.online_check = QCheckBox('İnternetten yer adı çöz (OSM + önbellek)')
+        row1.addSpacing(12)
+        row1.addWidget(QLabel('Tekrarlılar:'))
+        self.dup_combo = QComboBox()
+        self.dup_combo.addItem('Dokunma', 'keep')
+        self.dup_combo.addItem('_Kopyalar klasörüne ayır', 'separate')
+        self.dup_combo.addItem('Otomatik sil (Geri Dönüşüm)', 'delete')
+        self.dup_combo.setCurrentIndex(2)
+        row1.addWidget(self.dup_combo)
+        row1.addStretch(1)
+        root.addLayout(row1)
+
+        # Row 2: Toggles
+        row2 = QHBoxLayout()
+        self.online_check = QCheckBox('Yer adı çöz (OSM + önbellek)')
         self.online_check.setChecked(True)
-        controls.addWidget(self.online_check)
-
-        self.auto_apply_check = QCheckBox('Bırakınca direkt ayır (Geri Al aktif)')
+        self.trip_check = QCheckBox('Gezi/etkinlik grupla')
+        self.trip_check.setChecked(True)
+        self.blur_check = QCheckBox("Bulanıkları _İnceleme'ye ayır")
+        self.blur_check.setChecked(False)
+        self.auto_apply_check = QCheckBox('Bırakınca direkt ayır')
         self.auto_apply_check.setChecked(False)
-        controls.addWidget(self.auto_apply_check)
-        controls.addStretch(1)
-        root.addLayout(controls)
+        row2.addWidget(self.online_check)
+        row2.addWidget(self.trip_check)
+        row2.addWidget(self.blur_check)
+        row2.addWidget(self.auto_apply_check)
+        row2.addStretch(1)
+        root.addLayout(row2)
 
         # Drop zone
         self.drop_zone = DropZone()
@@ -181,7 +249,7 @@ class QuickSortPage(QWidget):
         btn_folder.clicked.connect(self._pick_folder)
         btn_files = QPushButton('🖼️ Fotoğraf Seç')
         btn_files.clicked.connect(self._pick_files)
-        btn_dest = QPushButton('🎯 Hedef Klasör Seç')
+        btn_dest = QPushButton('🎯 Hedef Klasör')
         btn_dest.clicked.connect(self._pick_dest)
         self.dest_label = QLabel('Hedef: Bırakılan klasörün içi')
         pickers.addWidget(btn_folder)
@@ -189,6 +257,19 @@ class QuickSortPage(QWidget):
         pickers.addWidget(btn_dest)
         pickers.addWidget(self.dest_label, 1)
         root.addLayout(pickers)
+
+        # Watch folder row
+        watch_row = QHBoxLayout()
+        self.watch_pick_btn = QPushButton('👁️ İzlenen Klasör Seç')
+        self.watch_pick_btn.clicked.connect(self._pick_watch_folder)
+        self.watch_toggle_btn = QPushButton('İzlemeyi Başlat')
+        self.watch_toggle_btn.setEnabled(False)
+        self.watch_toggle_btn.clicked.connect(self._toggle_watch)
+        self.watch_label = QLabel('İzlenen klasör: seçilmedi')
+        watch_row.addWidget(self.watch_pick_btn)
+        watch_row.addWidget(self.watch_toggle_btn)
+        watch_row.addWidget(self.watch_label, 1)
+        root.addLayout(watch_row)
 
         # Progress & summary
         self.summary_label = QLabel('Başlamak için fotoğraf veya klasör sürükleyin.')
@@ -201,7 +282,7 @@ class QuickSortPage(QWidget):
 
         # Preview table
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(['Dosya', 'Yeni Klasör Yolu', 'Tarih Kaynağı'])
+        self.table.setHorizontalHeaderLabels(['Dosya', 'İşlem / Yeni Klasör Yolu', 'Bilgi'])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
@@ -214,6 +295,10 @@ class QuickSortPage(QWidget):
         self.apply_btn.setEnabled(False)
         self.apply_btn.clicked.connect(self.apply_current_plan)
 
+        self.rename_clusters_btn = QPushButton('Yüz Kümelerini Adlandır')
+        self.rename_clusters_btn.setEnabled(False)
+        self.rename_clusters_btn.clicked.connect(self._rename_clusters)
+
         self.undo_btn = QPushButton('Son İşlemi Geri Al')
         self.undo_btn.setEnabled(self.last_journal is not None)
         self.undo_btn.clicked.connect(self.undo_last)
@@ -223,10 +308,20 @@ class QuickSortPage(QWidget):
         self.cancel_btn.clicked.connect(self.cancel_event.set)
 
         actions.addWidget(self.apply_btn)
+        actions.addWidget(self.rename_clusters_btn)
         actions.addWidget(self.undo_btn)
         actions.addWidget(self.cancel_btn)
         actions.addStretch(1)
         root.addLayout(actions)
+
+    def _current_opts(self, force_auto_apply=None):
+        return {
+            'online_location': self.online_check.isChecked(),
+            'group_events': self.trip_check.isChecked(),
+            'duplicate_mode': self.dup_combo.currentData(),
+            'separate_blurry': self.blur_check.isChecked(),
+            'auto_apply': self.auto_apply_check.isChecked() if force_auto_apply is None else force_auto_apply,
+        }
 
     def _pick_folder(self):
         folder = QFileDialog.getExistingDirectory(self, 'Tasnif edilecek klasörü seç')
@@ -244,6 +339,40 @@ class QuickSortPage(QWidget):
             self.dest_override = folder
             self.dest_label.setText(f'Hedef: {folder}')
 
+    def _pick_watch_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, 'İzlenecek gelen kutusu klasörünü seç')
+        if folder:
+            self.watch_monitor = WatchFolderMonitor(folder)
+            self.watch_monitor.seed_existing()
+            self.watch_label.setText(f'İzlenen klasör: {folder}')
+            self.watch_toggle_btn.setEnabled(True)
+            self.watch_toggle_btn.setText('İzlemeyi Başlat')
+            self.watch_timer.stop()
+
+    def _toggle_watch(self):
+        if self.watch_timer.isActive():
+            self.watch_timer.stop()
+            self.watch_toggle_btn.setText('İzlemeyi Başlat')
+            self.summary_label.setText('Klasör izleme durduruldu.')
+        elif self.watch_monitor is not None:
+            self.watch_monitor.seed_existing()
+            self.watch_timer.start()
+            self.watch_toggle_btn.setText('İzlemeyi Durdur')
+            self.summary_label.setText(f'Canlı izleme aktif: {self.watch_monitor.folder}')
+
+    def _poll_watch_folder(self):
+        if self.watch_monitor is None or (self.worker and self.worker.isRunning()):
+            return
+        new_files = self.watch_monitor.poll()
+        if new_files:
+            dest = self.dest_override or str(self.watch_monitor.folder)
+            self._start_plan_worker(
+                [str(p) for p in new_files],
+                dest,
+                self._current_opts(force_auto_apply=True),
+                'Yeni dosya algılandı, otomatik ayrılıyor…',
+            )
+
     def _infer_dest(self, inputs):
         if self.dest_override:
             return self.dest_override
@@ -256,6 +385,7 @@ class QuickSortPage(QWidget):
         self.drop_zone.setEnabled(not busy)
         if busy:
             self.apply_btn.setEnabled(False)
+            self.rename_clusters_btn.setEnabled(False)
             self.undo_btn.setEnabled(False)
             self.progress.setRange(0, 0)
             if text:
@@ -263,20 +393,26 @@ class QuickSortPage(QWidget):
         else:
             self.undo_btn.setEnabled(self.last_journal is not None)
 
-    def handle_inputs(self, inputs):
-        if not inputs or (self.worker and self.worker.isRunning()):
-            return
-        dest = self._infer_dest(inputs)
-        mode = self.mode_combo.currentData()
-        online = self.online_check.isChecked()
-        auto_apply = self.auto_apply_check.isChecked()
+    def _start_plan_worker(self, inputs, dest, opts, message):
         self.cancel_event = threading.Event()
-        self._set_busy(True, 'Fotoğraflar taranıyor…')
-        self.worker = _PlanWorker(inputs, dest, mode, online, auto_apply, self.cancel_event)
+        self._set_busy(True, message)
+        self.worker = _PlanWorker(inputs, dest, self.mode_combo.currentData(), opts, self.cancel_event)
         self.worker.progressed.connect(self._on_progress)
         self.worker.finished_plan.connect(self._on_plan_finished)
         self.worker.failed.connect(self._on_error)
         self.worker.start()
+
+    def handle_inputs(self, inputs):
+        if not inputs or (self.worker and self.worker.isRunning()):
+            return
+        self._start_plan_worker(inputs, self._infer_dest(inputs), self._current_opts(), 'Fotoğraflar taranıyor…')
+
+    def _populate_table(self, items):
+        self.table.setRowCount(min(len(items), 250))
+        for row, item in enumerate(items[:250]):
+            self.table.setItem(row, 0, QTableWidgetItem(Path(item['source']).name))
+            self.table.setItem(row, 1, QTableWidgetItem(item['relative']))
+            self.table.setItem(row, 2, QTableWidgetItem(item['date_source']))
 
     def _on_progress(self, current, total, name):
         self.progress.setRange(0, max(total, 1))
@@ -287,35 +423,55 @@ class QuickSortPage(QWidget):
         self.current_plan = plan
         self._set_busy(False)
         s = plan['summary']
-        items = plan['items']
-        self.table.setRowCount(min(len(items), 200))
-        for row, item in enumerate(items[:200]):
-            self.table.setItem(row, 0, QTableWidgetItem(Path(item['source']).name))
-            self.table.setItem(row, 1, QTableWidgetItem(item['relative']))
-            self.table.setItem(row, 2, QTableWidgetItem(item['date_source']))
+        self._populate_table(plan['items'])
 
-        if plan['mode'] == 'people':
+        extras = []
+        if s.get('duplicates'):
+            extras.append(f"{s['duplicates']} tekrarlı")
+        if s.get('blurry'):
+            extras.append(f"{s['blurry']} bulanık")
+        extra_str = (' · ' + ', '.join(extras)) if extras else ''
+
+        if plan['mode'] in ('people', 'people_cluster'):
             detail = f"{len(s['people'])} kişi/grup"
             if not s['has_face_matcher']:
-                detail += ' (kayıtlı yüz profili bulunamadı → Diğer Kişiler)'
+                detail += ' (yüz modeli/profili bulunamadı → Diğer Kişiler)'
         else:
             detail = f"{len(s['places'])} yer"
+
+        self.rename_clusters_btn.setEnabled(bool(plan.get('clusters')))
 
         applied = plan.get('_applied')
         if applied is not None:
             self.last_journal = Path(applied['journal_path'])
             self.undo_btn.setEnabled(True)
             self.apply_btn.setEnabled(False)
+            self.rename_clusters_btn.setEnabled(False)
+            del_note = f", {applied['deleted']} tekrarlı silindi" if applied.get('deleted') else ''
+            err_note = f" · {len(applied['errors'])} hata" if applied['errors'] else ''
             self.summary_label.setText(
-                f"Tamamlandı: {applied['moved']} dosya ayrıldı ({len(s['years'])} yıl · {detail})"
-                + (f" · {len(applied['errors'])} hata" if applied['errors'] else '')
+                f"Tamamlandı: {applied['moved']} dosya ayrıldı{del_note} ({len(s['years'])} yıl · {detail}){err_note}"
             )
         else:
-            self.apply_btn.setEnabled(s['to_move'] > 0)
+            has_work = s['to_move'] > 0 or s['to_delete'] > 0
+            self.apply_btn.setEnabled(has_work)
+            del_note = f", {s['to_delete']} tekrarlı silinecek" if s.get('to_delete') else ''
             self.summary_label.setText(
-                f"Hazır: {s['to_move']} dosya ayrılacak, {s['already']} zaten düzenli "
-                f"({len(s['years'])} yıl · {detail})."
+                f"Hazır: {s['to_move']} dosya ayrılacak{del_note}, {s['already']} zaten düzenli "
+                f"({len(s['years'])} yıl · {detail}{extra_str})."
             )
+
+    def _rename_clusters(self):
+        if not self.current_plan or not self.current_plan.get('clusters'):
+            return
+        dlg = _RenameClustersDialog(self.current_plan['clusters'], self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            changed = 0
+            for old_label, new_name in dlg.mapping().items():
+                changed += rename_cluster_in_plan(self.current_plan, old_label, new_name)
+            if changed:
+                self._populate_table(self.current_plan['items'])
+                self.summary_label.setText(f'{changed} dosya yeni kişi adıyla güncellendi.')
 
     def apply_current_plan(self):
         if not self.current_plan or (self.worker and self.worker.isRunning()):
@@ -332,8 +488,12 @@ class QuickSortPage(QWidget):
         self.last_journal = Path(result['journal_path'])
         self._set_busy(False)
         self.apply_btn.setEnabled(False)
+        self.rename_clusters_btn.setEnabled(False)
+        del_note = f", {result['deleted']} tekrarlı silindi" if result.get('deleted') else ''
         err_note = f" · {len(result['errors'])} hata" if result['errors'] else ''
-        self.summary_label.setText(f"Tamamlandı: {result['moved']} dosya klasörlere ayrıldı{err_note}.")
+        self.summary_label.setText(
+            f"Tamamlandı: {result['moved']} dosya ayrıldı{del_note}{err_note}."
+        )
 
     def undo_last(self):
         if not self.last_journal or not Path(self.last_journal).exists():
