@@ -3,8 +3,8 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 from PIL import Image
-from test_sorting import SortingTests,FakeDrive
-ROOT=Path(__file__).resolve().parents[1]
+from tests.integration.test_sorting import SortingTests,FakeDrive
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from mizansen import content_engine as e
 
@@ -17,7 +17,7 @@ class TrashDrive(FakeDrive):
     def update(self,fileId,body,**kw):
         if 'trashed' not in body:
             return super().update(fileId,body,**kw)
-        from test_sorting import Request
+        from tests.integration.test_sorting import Request
         def action():
             self.trash_calls+=1
             self.nodes[fileId]['trashed']=body['trashed']
@@ -260,7 +260,7 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(result['trashed'],1,result)
         self.assertEqual(get.call_count,1) # preflight; update itself confirms trashed=True
     def test_drive_incomplete_response_still_checks_status(self):
-        from test_sorting import Request
+        from tests.integration.test_sorting import Request
         service=TrashDrive();self.drive_item(service)
         original=service.update
         def update(**kwargs):

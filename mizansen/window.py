@@ -159,7 +159,7 @@ class MizansenWindow(QMainWindow):
     def _initialize_catalog(self):
         super().__init__()
         database.initialize()
-        self.setWindowTitle('FotoArsiv v0.6')
+        self.setWindowTitle('Mizansen')
         self.resize(1400, 850)
         self.thread = None
         self.worker = None
@@ -172,7 +172,7 @@ class MizansenWindow(QMainWindow):
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        title = QLabel('FotoArsiv | Fotograf ve Video Arsiv Yoneticisi')
+        title = QLabel('Mizansen | Fotoğraf ve Video Arşiv Yöneticisi')
         title.setStyleSheet('font-size: 22px; font-weight: bold; padding: 12px;')
         layout.addWidget(title)
         toolbar = QHBoxLayout()
@@ -533,7 +533,7 @@ class MizansenWindow(QMainWindow):
         self.pending_download = None
         self.closing_requested = False
         self._initialize_catalog()
-        self.setWindowTitle('FotoArsiv v0.8 - Birlesik Akilli Galeri')
+        self.setWindowTitle('Mizansen - Birleşik Akıllı Galeri')
         self.gallery.setIconSize(QSize(180, 180))
         self.gallery.setGridSize(QSize(215, 230))
         self.more_button = QPushButton('Sonraki 100 Fotograf / Video')
@@ -630,7 +630,7 @@ class MizansenWindow(QMainWindow):
 
     def _initialize_date_reviews(self):
         self._initialize_paging()
-        self.setWindowTitle('FotoArsiv v1.9 - Akilli Tarih Galerisi')
+        self.setWindowTitle('Mizansen - Akıllı Tarih Galerisi')
 
     def get_date_reviews(self):
         """Onaylari arsiv ve dosya kimligiyle oku."""
@@ -726,7 +726,7 @@ class MizansenWindow(QMainWindow):
 
     def _initialize_navigation(self):
         self._initialize_date_reviews()
-        self.setWindowTitle('FotoArsiv v3.0 | Fotograf Arsiv Yoneticisi')
+        self.setWindowTitle('Mizansen | Fotoğraf Arşiv Yöneticisi')
         self.resize(1500, 900)
         self.setMinimumSize(1050, 660)
         self.setStyleSheet(STYLE)
@@ -746,7 +746,7 @@ class MizansenWindow(QMainWindow):
             item = old_layout.itemAt(index)
             widget = item.widget()
             if isinstance(widget, QLabel):
-                if 'FotoArsiv' in widget.text():
+                if 'FotoArsiv' in widget.text() or 'Mizansen' in widget.text():
                     widget.hide()
                     break
         old_layout.removeWidget(self.splitter)
@@ -755,7 +755,7 @@ class MizansenWindow(QMainWindow):
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(20, 14, 20, 14)
         heading = QVBoxLayout()
-        brand = QLabel('FotoArsiv')
+        brand = QLabel('Mizansen')
         brand.setObjectName('Brand')
         subtitle = QLabel('Fotograflarin, anilarin, tek bir yerde.')
         subtitle.setObjectName('Subtitle')
@@ -864,7 +864,7 @@ class MizansenWindow(QMainWindow):
 
     def _initialize_overview(self):
         self._initialize_navigation()
-        self.setWindowTitle('FotoArsiv v3.1 | Modern Genel Bakış')
+        self.setWindowTitle('Mizansen | Modern Genel Bakış')
         self.setStyleSheet(self.styleSheet() + DASHBOARD_STYLE)
         self.dashboard = None
         self.cards = {}

@@ -9,7 +9,7 @@ class MediaDetailsDialog(QDialog):
 
     def __init__(self, record, parent=None):
         super().__init__(parent)
-        self.setWindowTitle('FotoArsiv - Fotograf Ayrintilari')
+        self.setWindowTitle('Mizansen - Fotoğraf Ayrıntıları')
         self.resize(950, 760)
         layout = QVBoxLayout(self)
         name = QLabel(record['name'])

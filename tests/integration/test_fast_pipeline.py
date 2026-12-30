@@ -2,7 +2,7 @@ import unittest
 import time, json
 from pathlib import Path
 from unittest.mock import patch
-from test_content_groups import ContentTests, e
+from tests.integration.test_content_groups import ContentTests, e
 
 class FastPipelineTests(unittest.TestCase):
     def test_synthetic_pipeline_and_cache(self):

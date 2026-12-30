@@ -2,8 +2,8 @@ import os,sys,time
 from pathlib import Path
 from unittest.mock import patch
 os.environ['QT_QPA_PLATFORM']='offscreen'
-from test_sorting import SortingTests, FakeDrive, e
-ROOT=Path(__file__).resolve().parents[1]
+from tests.integration.test_sorting import SortingTests, FakeDrive, e
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from PySide6.QtWidgets import QApplication, QFileDialog
 from PySide6.QtTest import QTest

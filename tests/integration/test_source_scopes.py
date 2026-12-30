@@ -2,9 +2,9 @@ import os,sys,unittest
 from pathlib import Path
 from unittest.mock import patch,Mock
 os.environ['QT_QPA_PLATFORM']='offscreen'
-sys.path.insert(0,str(Path(__file__).parents[1]))
+sys.path.insert(0,str(Path(__file__).parents[2]))
 from PySide6.QtWidgets import QApplication
-from test_content_groups import ContentTests
+from tests.integration.test_content_groups import ContentTests
 from mizansen.window import MizansenWindow
 from mizansen.content_page import install_content
 from mizansen.sorting_page import install_sorting

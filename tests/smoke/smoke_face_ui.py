@@ -2,8 +2,8 @@ import os,sys,time
 from pathlib import Path
 from unittest.mock import patch
 os.environ['QT_QPA_PLATFORM']='offscreen'
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from test_content_groups import ContentTests,e
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from tests.integration.test_content_groups import ContentTests,e
 from mizansen import faces
 from PySide6.QtWidgets import QApplication,QFileDialog,QInputDialog,QMessageBox
 from PySide6.QtTest import QTest

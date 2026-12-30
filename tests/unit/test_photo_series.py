@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from mizansen import photo_series as s,faces as f
-from test_content_groups import ContentTests,e
+from tests.integration.test_content_groups import ContentTests,e
 
 def frame(uid,clock,label='review',archive=1,folder='photos',reviewed=False):
     return {'uid':uid,'payload':{'archive_id':archive,'kind':'local','folder':folder,'name':'20250526_'+clock+'.jpg','metadata':''},'label':label,'reviewed':reviewed}

@@ -149,7 +149,7 @@ class PreviewDialog(QDialog):
 
     def __init__(self, file_id, filename, modified_time, parent=None):
         super().__init__(parent)
-        self.setWindowTitle('FotoArsiv | ' + filename)
+        self.setWindowTitle('Mizansen | ' + filename)
         self.resize(1050, 800)
         self.pixmap = None
         self.zoom = 1.0
@@ -245,5 +245,5 @@ if __name__ == '__main__':
         dialog = PreviewDialog(file_id, filename, modified_time)
         dialog.exec()
     except Exception as exc:
-        QMessageBox.critical(None, 'FotoArsiv', str(exc))
+        QMessageBox.critical(None, 'Mizansen', str(exc))
         sys.exit(1)

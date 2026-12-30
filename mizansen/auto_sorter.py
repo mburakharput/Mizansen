@@ -46,7 +46,7 @@ def collect_media_paths(inputs):
             for root, dirs, names in os.walk(p, topdown=True, followlinks=False):
                 dirs[:] = [
                     d for d in dirs
-                    if d != '.zamora_cop_kutusu' and not (Path(root) / d).is_symlink()
+                    if d not in ('.mizansen_cop_kutusu', '.zamora_cop_kutusu') and not (Path(root) / d).is_symlink()
                 ]
                 for name in names:
                     cand = Path(root) / name

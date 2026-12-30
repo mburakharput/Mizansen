@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch, Mock
 os.environ['QT_QPA_PLATFORM']='offscreen'
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QUrl
-from test_content_groups import ContentTests
+from tests.integration.test_content_groups import ContentTests
 from mizansen import database,content_engine,drive_full_preview,photo_series
 from mizansen.window import MizansenWindow
 from mizansen.catalog_search import matching_records
@@ -145,7 +145,7 @@ class Repairs(unittest.TestCase):
             try:
                 os.chdir(wrong)
                 with patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(exe/'Mizansen.exe')),patch.object(sys,'_MEIPASS',str(bundle),create=True),patch.dict(os.environ,{'LOCALAPPDATA':str(profile),'MIZANSEN_DATA_DIR':'','ZAMORA_DATA_DIR':''}):
-                    spec=importlib.util.spec_from_file_location('isolated_paths',Path(__file__).parents[1]/'mizansen'/'paths.py')
+                    spec=importlib.util.spec_from_file_location('isolated_paths',Path(__file__).parents[2]/'mizansen'/'paths.py')
                     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
                 self.assertEqual(module.BASE,profile/'Mizansen')
                 self.assertEqual(module.RESOURCE_DIR,bundle)

@@ -1,6 +1,6 @@
 import sys,unittest
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from mizansen.sorting_engine import decide_date
 class ArchiveDateScope(unittest.TestCase):
     def test_unrelated_parent_year_does_not_conflict_with_capture_date(self):

@@ -48,7 +48,7 @@ def scan_archive(archive_id, folder, progress_callback=None, cancel_event=None):
             filtered = []
             for directory in directories:
                 candidate = Path(root) / directory
-                if directory == ".zamora_cop_kutusu":
+                if directory in (".mizansen_cop_kutusu", ".zamora_cop_kutusu"):
                     continue
                 try:
                     if not candidate.is_symlink():

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .paths import BASE
 
-SAFE_TRASH_DIR = '.zamora_cop_kutusu'
+SAFE_TRASH_DIR = '.mizansen_cop_kutusu'
 DUPLICATES_FOLDER = '_Kopyalar'
 REVIEW_BLUR_FOLDER = '_İnceleme'
 
@@ -96,7 +96,7 @@ def _send_to_windows_recycle_bin(path):
 
 
 def safe_delete_duplicate(path, fallback_root=None, use_recycle_bin=True):
-    """Delete an exact duplicate safely (Windows Recycle Bin, else .zamora_cop_kutusu)."""
+    """Delete an exact duplicate safely (Windows Recycle Bin, else .mizansen_cop_kutusu)."""
     p = Path(path)
     if not p.exists():
         return False, 'missing'

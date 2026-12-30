@@ -1,7 +1,7 @@
 import sys,time,json,io
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from mizansen.fast_vision import FastClassifier
 scope={}

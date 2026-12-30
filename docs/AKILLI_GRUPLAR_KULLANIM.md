@@ -39,12 +39,12 @@ Tarih belirsizliği için mevcut tarih onayı akışı kullanılır. Onaylanmam�
 
 **Grubu Sil → Çöp Kutusu**, sadece ekrandaki ilk 100 fotoğrafı değil o grubun tüm kayıtlarını kapsar. **Seçilenleri Çöp Kutusuna Taşı** sadece seçtiğiniz görselleri işler. Son onay ekranında dosya sayısı, kaynak arşivler ve aynı dosyaların kaybolacağı diğer gruplar gösterilir. Vazgeçerseniz hiçbir dosya işlenmez.
 
-- Yerel dosyalar hızlı işlem için doğrudan aynı arşivdeki `.zamora_cop_kutusu` klasörüne taşınır; Windows çöp kutusu her dosyada yeniden denenmez. Onay ekranında bu konum belirtilir. Dosyalar Silme İşlemini Geri Al ile geri getirilebilir. Kalıcı silme yapılmaz.
+- Yerel dosyalar hızlı işlem için doğrudan aynı arşivdeki `.mizansen_cop_kutusu` klasörüne taşınır; Windows çöp kutusu her dosyada yeniden denenmez. Onay ekranında bu konum belirtilir. Dosyalar Silme İşlemini Geri Al ile geri getirilebilir. Kalıcı silme yapılmaz.
 - Drive dosyaları Google Drive çöp kutusuna taşınır. İlk işlemde Google düzenleme izni istenebilir. Kalıcı silme API'si kullanılmaz.
 - Kaynak dosya analizden sonra değişmiş, taşınmış veya grup etiketi son onaydan sonra değiştirilmişse işlem atlanır. Doğrulanamayan dosyalar silinmez.
 - İşlem günlüğü `Raporlar/Icerik/cop_kutusu_*.jsonl` altında tutulur. Sonucu belirsiz kalan bir işlem tekrar silinmez; **Çöp İşlemlerini Güncelle** mevcut durumu okuyarak çözer.
 
-`.zamora_cop_kutusu` klasörü yeniden taramalarda arşive eklenmez. Dosyaları elle kalıcı olarak silmek yerine geri alma düğmesini kullanın.
+`.mizansen_cop_kutusu` klasörü yeniden taramalarda arşive eklenmez. Dosyaları elle kalıcı olarak silmek yerine geri alma düğmesini kullanın.
 
 ## Geri yükleme
 

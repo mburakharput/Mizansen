@@ -2,7 +2,7 @@
 import unittest,shutil
 from pathlib import Path
 from unittest.mock import patch
-from test_content_groups import ContentTests,e
+from tests.integration.test_content_groups import ContentTests,e
 
 class TrashReceipts(unittest.TestCase):
     def setUp(self):

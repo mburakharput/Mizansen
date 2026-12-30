@@ -29,7 +29,7 @@ GROUPS={'self':'Kendim','spouse':'Eşim','couple':'Eşimle','family':'Ailem','fr
         'scenery':'Manzara ve Doğa','animals':'Hayvanlar','food':'Yemekler','objects':'Eşyalar ve Diğer','review':'İncelenecek'}
 AUTO_GROUPS=[k for k in GROUPS if k not in PERSON_GROUPS]
 MODEL_VERSION='zamora-content-1'
-LOCAL_TRASH='.zamora_cop_kutusu'
+LOCAL_TRASH='.mizansen_cop_kutusu'
 _server=None
 
 

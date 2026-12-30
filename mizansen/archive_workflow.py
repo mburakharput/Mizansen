@@ -22,7 +22,7 @@ def inventory(archive,rows,cancel):
         def fail(error): raise error
         for folder,dirs,files in os.walk(root,followlinks=False,onerror=fail):
             if cancel.is_set(): raise InterruptedError('İptal edildi')
-            dirs[:]=[d for d in dirs if d!='.zamora_cop_kutusu']
+            dirs[:]=[d for d in dirs if d not in ('.mizansen_cop_kutusu', '.zamora_cop_kutusu')]
             retained=[]
             for directory in dirs:
                 child=Path(folder)/directory

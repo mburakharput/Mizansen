@@ -22,7 +22,12 @@
 !/mizansen/assets/*.svg
 !/tests/
 /tests/*
-!/tests/*.py
+!/tests/__init__.py
+!/tests/unit/
+!/tests/integration/
+!/tests/ui/
+!/tests/smoke/
+!/tests/*/*.py
 !/scripts/
 /scripts/*
 !/scripts/*.py
@@ -58,3 +63,6 @@
 !/testleri_çalıştır.bat
 !/scripts/test_guided_windows.ps1
 !/scripts/register_context_menu.ps1
+
+/tests/integration/qa_data/
+

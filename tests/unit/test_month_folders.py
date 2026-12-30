@@ -1,9 +1,9 @@
 import json,sys,unittest
 from pathlib import Path
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from mizansen import month_folders as months
-from test_sorting import SortingTests,e
+from tests.integration.test_sorting import SortingTests,e
 
 class MonthTests(unittest.TestCase):
     def setUp(self): self.case=SortingTests();self.case.setUp()

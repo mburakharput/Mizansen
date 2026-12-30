@@ -4,9 +4,9 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from mizansen import faces as f
-from test_content_groups import ContentTests,e
+from tests.integration.test_content_groups import ContentTests,e
 
 def face(vector,small=False): return {'vector':vector,'small':small}
 def sample(person,role,vector): return {'person':person,'role':role,'vector':json.dumps(vector)}
@@ -111,7 +111,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(result['cached'],2)
         self.assertEqual(result['faces']['matched'],2)
     def test_drive_stamp_change_cannot_reuse_face_cache(self):
-        from test_content_groups import TrashDrive
+        from tests.integration.test_content_groups import TrashDrive
         service=TrashDrive()
         item=self.case.drive_item(service)
         item.update(label='people',labels=['people']);e.save_item(item)
