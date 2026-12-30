@@ -37,7 +37,7 @@ class ContentPage(QWidget):
         title=QLabel('İçeriğine göre akıllı gruplar')
         title.setObjectName('SectionHeading')
         layout.addWidget(title)
-        note=QLabel('Fotoğraflar kaynak klasörde kalır; burası yalnızca grup ve önizleme ekranıdır. Bu arşiv eşinizin bakış açısıyla düzenlenir: Kendim, Eşim, Eşimle, Ailem, Arkadaşlar → Yıl → Ay → Etkinlik. Kişileri Tanıt ile örnek yüzler ekleyin, Yüzleri Eşleştir ile önerileri oluşturun. Öneriler onayınızı bekler. İnsanlar bölümünde yalnızca henüz kişi grubuna ayrılmamış fotoğraflar gösterilir.')
+        note=QLabel('Fotoğraflar kaynak klasörde kalır; bu ekran gelişmiş grup ve önizleme aracıdır. Kişileri Tanıt ile örnek yüzler ekleyin, Yüzleri Eşleştir ile önerileri oluşturun. Tüm öneriler onayınızı bekler.')
         note.setWordWrap(True)
         layout.addWidget(note)
         actions=QHBoxLayout()

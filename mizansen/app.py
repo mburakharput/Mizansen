@@ -74,6 +74,53 @@ def main():
     install_workflow(window)
     from .guided_home import build_guided_entry
     build_guided_entry(window)
+    # Simplify sidebar: keep core pages visible, tuck overlapping power tools under a collapsible toggle.
+    advanced_keys = ('Genel Bakis', 'Tarih', 'Icerik', 'Tasnif')
+    advanced_buttons = [window.nav_buttons[k] for k in advanced_keys if k in window.nav_buttons]
+    if advanced_buttons:
+        sidebar = advanced_buttons[0].parentWidget()
+        sb_layout = sidebar.layout()
+        adv_toggle = QPushButton('▸ Gelişmiş Araçlar')
+        adv_toggle.setObjectName('NavButton')
+        adv_toggle.setProperty('active', False)
+        adv_toggle.setCheckable(True)
+        adv_toggle.setChecked(False)
+        for b in advanced_buttons:
+            b.setVisible(False)
+        insert_at = max(0, sb_layout.count() - 1)
+        for i in range(sb_layout.count()):
+            item = sb_layout.itemAt(i)
+            w = item.widget()
+            if isinstance(w, QLabel) and w.text().strip().upper() in ('ARŞİVLER', 'ARSIVLER'):
+                insert_at = i
+                break
+        sb_layout.insertWidget(insert_at, adv_toggle)
+        def _toggle_advanced(checked):
+            adv_toggle.setText('▾ Gelişmiş Araçlar' if checked else '▸ Gelişmiş Araçlar')
+            for b in advanced_buttons:
+                b.setVisible(checked)
+        adv_toggle.toggled.connect(_toggle_advanced)
+    # Put Hızlı Tasnif at the very top of the library list and hide irrelevant global scan bar when active.
+    if 'HizliTasnif' in window.nav_buttons:
+        qbtn = window.nav_buttons['HizliTasnif']
+        sb_layout = qbtn.parentWidget().layout()
+        sb_layout.removeWidget(qbtn)
+        target_idx = 0
+        for i in range(sb_layout.count()):
+            w = sb_layout.itemAt(i).widget()
+            if isinstance(w, QLabel) and w.text().strip().upper() in ('KÜTÜPHANE', 'KUTUPHANE'):
+                target_idx = i + 1
+                break
+        sb_layout.insertWidget(target_idx, qbtn)
+    orig_set_active = window.set_active_nav
+    def _clean_set_active(key):
+        orig_set_active(key)
+        is_quick = (key == 'HizliTasnif')
+        for attr in ('search', 'source_combo', 'type_combo', 'add_button', 'scan_button', 'stop_button', 'smart_review_button'):
+            widget = getattr(window, attr, None)
+            if widget is not None:
+                widget.setVisible(not is_quick)
+    window.set_active_nav = _clean_set_active
     from .update_ui import install_qt
     from .update_config import CONFIG
     from . import release_updater
