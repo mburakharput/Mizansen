@@ -200,11 +200,9 @@ class DropZone(QFrame):
         lay.addWidget(sub)
 
     def _set_hover(self, hovering):
-        border = '#4f8cff' if hovering else '#667085'
-        bg = 'rgba(79,140,255,0.10)' if hovering else 'rgba(128,128,128,0.06)'
-        self.setStyleSheet(
-            f'QFrame#QuickDropZone {{ border: 2px dashed {border}; border-radius: 12px; background: {bg}; }}'
-        )
+        self.setProperty('hovering', bool(hovering))
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -379,9 +377,6 @@ class QuickSortPage(QWidget):
         preview_card = QFrame()
         preview_card.setObjectName('QuickPreviewCard')
         preview_card.setMinimumWidth(300)
-        preview_card.setStyleSheet(
-            'QFrame#QuickPreviewCard { border: 1px solid rgba(128,128,128,0.28); border-radius: 10px; background: rgba(128,128,128,0.05); }'
-        )
         p_lay = QVBoxLayout(preview_card)
         p_lay.setContentsMargins(10, 10, 10, 10)
         self.preview_image = QLabel('Önizlemek için bir fotoğrafa tıklayın')
@@ -405,6 +400,7 @@ class QuickSortPage(QWidget):
         # Actions row
         actions = QHBoxLayout()
         self.apply_btn = QPushButton('Şimdi Ayır')
+        self.apply_btn.setObjectName('QuickPrimary')
         self.apply_btn.setEnabled(False)
         self.apply_btn.clicked.connect(self.apply_current_plan)
 
