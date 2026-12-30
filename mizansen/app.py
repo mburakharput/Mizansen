@@ -66,6 +66,8 @@ def main():
     install_toolbar(window)
     from .sorting_page import install_sorting
     install_sorting(window)
+    from .quick_sort_page import install_quick_sort
+    install_quick_sort(window)
     from .content_page import install_content
     install_content(window)
     from .workflow_controls import install_workflow
