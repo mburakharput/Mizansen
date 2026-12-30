@@ -60,10 +60,12 @@ def main():
                 if term == 'Birleşik Görünüm':
                     button.setVisible(False)
     for label in window.findChildren(QLabel):
-        if label.text() == 'KUTUPHANE':
+        if label.text().strip().upper() in ('KUTUPHANE', 'KÜTÜPHANE'):
             label.setText('KÜTÜPHANE')
-        elif label.text() == 'ARSIVLER':
+            label.setObjectName('SidebarSection')
+        elif label.text().strip().upper() in ('ARSIVLER', 'ARŞİVLER'):
             label.setText('ARŞİVLER')
+            label.setObjectName('SidebarSection')
     from .toolbar import install_toolbar
     install_toolbar(window)
     from .sorting_page import install_sorting

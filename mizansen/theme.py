@@ -119,6 +119,18 @@ QLabel#MizansenMuted, QLabel#Muted {{
     color: {muted};
     font-size: 9pt;
 }}
+QLabel#SidebarSection {{
+    background: {input_bg};
+    color: {accent_text};
+    border: 1px solid {border};
+    border-radius: 7px;
+    padding: 4px 10px;
+    margin-top: 4px;
+    margin-bottom: 2px;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+}}
 
 /* ====== Stat & Album Cards ====== */
 QFrame#CompactStat {{
