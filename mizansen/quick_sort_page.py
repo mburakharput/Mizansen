@@ -307,10 +307,16 @@ class QuickSortPage(QWidget):
         btn_files.clicked.connect(self._pick_files)
         btn_dest = QPushButton('🎯 Hedef Klasör')
         btn_dest.clicked.connect(self._pick_dest)
+        self.dest_clear_btn = QPushButton('✕')
+        self.dest_clear_btn.setToolTip('Seçili hedef klasörü kaldır')
+        self.dest_clear_btn.setFixedWidth(30)
+        self.dest_clear_btn.setEnabled(False)
+        self.dest_clear_btn.clicked.connect(self._clear_dest)
         self.dest_label = QLabel('Hedef: Bırakılan klasörün içi')
         pickers.addWidget(btn_folder)
         pickers.addWidget(btn_files)
         pickers.addWidget(btn_dest)
+        pickers.addWidget(self.dest_clear_btn)
         pickers.addWidget(self.dest_label, 1)
         root.addLayout(pickers)
 
@@ -321,9 +327,15 @@ class QuickSortPage(QWidget):
         self.watch_toggle_btn = QPushButton('İzlemeyi Başlat')
         self.watch_toggle_btn.setEnabled(False)
         self.watch_toggle_btn.clicked.connect(self._toggle_watch)
+        self.watch_clear_btn = QPushButton('✕')
+        self.watch_clear_btn.setToolTip('İzlenen klasörü kaldır')
+        self.watch_clear_btn.setFixedWidth(30)
+        self.watch_clear_btn.setEnabled(False)
+        self.watch_clear_btn.clicked.connect(self._clear_watch_folder)
         self.watch_label = QLabel('İzlenen klasör: seçilmedi')
         watch_row.addWidget(self.watch_pick_btn)
         watch_row.addWidget(self.watch_toggle_btn)
+        watch_row.addWidget(self.watch_clear_btn)
         watch_row.addWidget(self.watch_label, 1)
         root.addLayout(watch_row)
 
@@ -364,6 +376,10 @@ class QuickSortPage(QWidget):
         self.apply_btn.setEnabled(False)
         self.apply_btn.clicked.connect(self.apply_current_plan)
 
+        self.clear_plan_btn = QPushButton('🗑️ Listeyi Temizle')
+        self.clear_plan_btn.setEnabled(False)
+        self.clear_plan_btn.clicked.connect(self.clear_current_plan)
+
         self.open_dest_btn = QPushButton('📂 Hedef Klasörü Aç')
         self.open_dest_btn.setEnabled(False)
         self.open_dest_btn.clicked.connect(self._open_dest_folder)
@@ -381,6 +397,7 @@ class QuickSortPage(QWidget):
         self.cancel_btn.clicked.connect(self.cancel_event.set)
 
         actions.addWidget(self.apply_btn)
+        actions.addWidget(self.clear_plan_btn)
         actions.addWidget(self.open_dest_btn)
         actions.addWidget(self.rename_clusters_btn)
         actions.addWidget(self.undo_btn)
@@ -413,6 +430,7 @@ class QuickSortPage(QWidget):
                 self.dest_override = saved_dest
                 self.last_dest_root = saved_dest
                 self.dest_label.setText(f'Hedef: {saved_dest}')
+                self.dest_clear_btn.setEnabled(True)
                 self.open_dest_btn.setEnabled(True)
             saved_watch = prefs.get('watch_folder')
             if saved_watch and Path(saved_watch).is_dir():
@@ -420,6 +438,7 @@ class QuickSortPage(QWidget):
                 self.watch_monitor.seed_existing()
                 self.watch_label.setText(f'İzlenen klasör: {saved_watch}')
                 self.watch_toggle_btn.setEnabled(True)
+                self.watch_clear_btn.setEnabled(True)
         finally:
             self._restoring = False
 
@@ -470,8 +489,18 @@ class QuickSortPage(QWidget):
             self.dest_override = folder
             self.last_dest_root = folder
             self.dest_label.setText(f'Hedef: {folder}')
+            self.dest_clear_btn.setEnabled(True)
             self.open_dest_btn.setEnabled(True)
             self._save_prefs()
+
+    def _clear_dest(self):
+        self.dest_override = None
+        self.dest_label.setText('Hedef: Bırakılan klasörün içi')
+        self.dest_clear_btn.setEnabled(False)
+        if not self.current_plan:
+            self.last_dest_root = None
+            self.open_dest_btn.setEnabled(False)
+        self._save_prefs()
 
     def _open_dest_folder(self):
         target = self.last_dest_root or self.dest_override
@@ -487,9 +516,33 @@ class QuickSortPage(QWidget):
             self.watch_monitor.seed_existing()
             self.watch_label.setText(f'İzlenen klasör: {folder}')
             self.watch_toggle_btn.setEnabled(True)
+            self.watch_clear_btn.setEnabled(True)
             self.watch_toggle_btn.setText('İzlemeyi Başlat')
             self.watch_timer.stop()
             self._save_prefs()
+
+    def _clear_watch_folder(self):
+        self.watch_timer.stop()
+        self.watch_monitor = None
+        self.watch_label.setText('İzlenen klasör: seçilmedi')
+        self.watch_toggle_btn.setEnabled(False)
+        self.watch_toggle_btn.setText('İzlemeyi Başlat')
+        self.watch_clear_btn.setEnabled(False)
+        self._save_prefs()
+
+    def clear_current_plan(self):
+        if self.worker and self.worker.isRunning():
+            return
+        self.current_plan = None
+        self.tree.clear()
+        self.table.setRowCount(0)
+        self.apply_btn.setEnabled(False)
+        self.clear_plan_btn.setEnabled(False)
+        self.rename_clusters_btn.setEnabled(False)
+        if not self.dest_override:
+            self.last_dest_root = None
+            self.open_dest_btn.setEnabled(False)
+        self.summary_label.setText('Liste temizlendi. Yeni fotoğraf veya klasör sürükleyebilirsiniz.')
 
     def _toggle_watch(self):
         if self.watch_timer.isActive():
@@ -527,6 +580,7 @@ class QuickSortPage(QWidget):
         self.drop_zone.setEnabled(not busy)
         if busy:
             self.apply_btn.setEnabled(False)
+            self.clear_plan_btn.setEnabled(False)
             self.rename_clusters_btn.setEnabled(False)
             self.undo_btn.setEnabled(False)
             self.progress.setRange(0, 0)
@@ -607,6 +661,7 @@ class QuickSortPage(QWidget):
             detail = f"{len(s['places'])} yer"
 
         self.rename_clusters_btn.setEnabled(bool(plan.get('clusters')))
+        self.clear_plan_btn.setEnabled(bool(plan.get('items')))
 
         applied = plan.get('_applied')
         if applied is not None:
