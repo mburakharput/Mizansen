@@ -237,6 +237,8 @@ class QuickSortPage(QWidget):
         self.last_dest_root = None
         self.dest_override = None
         self._preview_path = None
+        self._preview_items = []
+        self._preview_index = -1
         self.worker = None
         self.cancel_event = threading.Event()
         self.watch_monitor = None
@@ -397,8 +399,21 @@ class QuickSortPage(QWidget):
         self.preview_caption.setWordWrap(True)
         self.preview_caption.setMaximumHeight(42)
         self.preview_caption.setStyleSheet('font-size: 8.5pt;')
+        p_nav = QHBoxLayout()
+        self.prev_photo_btn = QPushButton('◀ Önceki')
+        self.prev_photo_btn.setEnabled(False)
+        self.prev_photo_btn.clicked.connect(lambda: self._step_preview(-1))
+        self.preview_counter = QLabel('')
+        self.preview_counter.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.next_photo_btn = QPushButton('Sonraki ▶')
+        self.next_photo_btn.setEnabled(False)
+        self.next_photo_btn.clicked.connect(lambda: self._step_preview(1))
+        p_nav.addWidget(self.prev_photo_btn)
+        p_nav.addWidget(self.preview_counter, 1)
+        p_nav.addWidget(self.next_photo_btn)
         p_lay.addWidget(self.preview_image, 1)
         p_lay.addWidget(self.preview_caption, 0)
+        p_lay.addLayout(p_nav)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.preview_stack)
@@ -647,14 +662,41 @@ class QuickSortPage(QWidget):
     def _clear_preview(self, message='Önizlemek için bir fotoğrafa tıklayın'):
         self._preview_path = None
         self._current_pixmap = None
+        self._preview_index = -1
         self.preview_image.clear()
         self.preview_image.setText(message)
         self.preview_caption.setText('')
+        if hasattr(self, 'preview_counter'):
+            self.preview_counter.setText('')
+            self.prev_photo_btn.setEnabled(False)
+            self.next_photo_btn.setEnabled(False)
+
+    def _update_nav_buttons(self):
+        total = len(self._preview_items)
+        idx = self._preview_index
+        has_nav = total > 0 and 0 <= idx < total
+        self.prev_photo_btn.setEnabled(has_nav and idx > 0)
+        self.next_photo_btn.setEnabled(has_nav and idx < total - 1)
+        self.preview_counter.setText(f'{idx + 1} / {total}' if has_nav else '')
+
+    def _step_preview(self, delta):
+        if not self._preview_items:
+            return
+        new_idx = self._preview_index + delta
+        if 0 <= new_idx < len(self._preview_items):
+            self._show_preview(self._preview_items[new_idx])
 
     def _show_preview(self, item_data):
         if not item_data:
             self._clear_preview()
             return
+        if self._preview_items:
+            src_str = str(item_data.get('source', ''))
+            for i, it in enumerate(self._preview_items):
+                if str(it.get('source', '')) == src_str:
+                    self._preview_index = i
+                    break
+        self._update_nav_buttons()
         src = Path(item_data['source'])
         self._preview_path = src
         if not src.is_file():
@@ -690,19 +732,75 @@ class QuickSortPage(QWidget):
         )
 
     def _open_lightbox(self):
-        pix = getattr(self, '_current_pixmap', None)
-        if pix is None or pix.isNull():
+        if not self._preview_items or self._preview_index < 0:
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle(self._preview_path.name if self._preview_path else 'Önizleme')
-        dlg.resize(960, 720)
+        dlg.resize(960, 740)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(10, 10, 10, 10)
         lbl = QLabel()
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        lbl.setPixmap(pix.scaled(920, 680, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        caption = QLabel('')
+        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        nav = QHBoxLayout()
+        btn_prev = QPushButton('◀ Önceki')
+        counter = QLabel('')
+        counter.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        btn_next = QPushButton('Sonraki ▶')
+        nav.addWidget(btn_prev)
+        nav.addWidget(counter, 1)
+        nav.addWidget(btn_next)
         lay.addWidget(lbl, 1)
+        lay.addWidget(caption)
+        lay.addLayout(nav)
+
+        def render():
+            idx = self._preview_index
+            total = len(self._preview_items)
+            item = self._preview_items[idx]
+            src = Path(item['source'])
+            dlg.setWindowTitle(src.name)
+            caption.setText(f"{src.name}  ·  {item.get('relative', '')}")
+            counter.setText(f'{idx + 1} / {total}')
+            btn_prev.setEnabled(idx > 0)
+            btn_next.setEnabled(idx < total - 1)
+            self._show_preview(item)
+            reader = QImageReader(str(src))
+            reader.setAutoTransform(True)
+            img = reader.read()
+            if img.isNull():
+                lbl.clear()
+                lbl.setText(f'Önizleme yüklenemedi:\n{src.name}')
+            else:
+                lbl.setPixmap(
+                    QPixmap.fromImage(img).scaled(
+                        max(200, dlg.width() - 32),
+                        max(200, dlg.height() - 100),
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+
+        def step(delta):
+            new_idx = self._preview_index + delta
+            if 0 <= new_idx < len(self._preview_items):
+                self._preview_index = new_idx
+                render()
+
+        btn_prev.clicked.connect(lambda: step(-1))
+        btn_next.clicked.connect(lambda: step(1))
+
+        def on_key(event):
+            if event.key() == Qt.Key.Key_Left:
+                step(-1)
+            elif event.key() == Qt.Key.Key_Right:
+                step(1)
+            else:
+                QDialog.keyPressEvent(dlg, event)
+
+        dlg.keyPressEvent = on_key
+        render()
         dlg.exec()
 
     def resizeEvent(self, event):
@@ -736,6 +834,7 @@ class QuickSortPage(QWidget):
             os.startfile(data['source'])
 
     def _populate_views(self, items):
+        self._preview_items = list(items)
         # Populate flat file table
         self.table.setRowCount(min(len(items), 250))
         for row, item in enumerate(items[:250]):
