@@ -5,7 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from mizansen.auto_sorter import apply_auto_plan, build_auto_plan, undo_journal
+from mizansen.auto_sorter import apply_auto_plan, build_auto_plan, format_bytes, undo_journal
+from mizansen.quick_sort_page import load_quick_sort_prefs, save_quick_sort_prefs
 from mizansen.duplicate_cleanup import find_exact_duplicates
 from mizansen.event_clustering import assign_trip_labels
 from mizansen.face_clustering import cluster_faces, rename_cluster_in_plan
@@ -143,6 +144,8 @@ class AutoSorterTests(unittest.TestCase):
                 self.assertEqual(del_plan['summary']['to_delete'], 1)
                 applied = apply_auto_plan(del_plan, journal_dir=jdir, use_recycle_bin=False)
                 self.assertEqual(applied['deleted'], 1)
+                self.assertEqual(applied['saved_bytes'], len(b'IDENTICAL-BYTES'))
+                self.assertEqual(format_bytes(1536), '1.5 KB')
                 self.assertEqual(applied['moved'], 2)
                 self.assertFalse(dup.exists())
 
@@ -214,6 +217,12 @@ class AutoSorterTests(unittest.TestCase):
             ready = mon.poll()
             self.assertEqual([p.name for p in ready], ['new.jpg'])
             self.assertEqual(mon.poll(), [])  # never emitted twice
+
+    def test_quick_sort_prefs_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'prefs.json'
+            save_quick_sort_prefs({'mode': 'people_cluster', 'duplicate_mode': 'delete'}, path=p)
+            self.assertEqual(load_quick_sort_prefs(path=p), {'mode': 'people_cluster', 'duplicate_mode': 'delete'})
 
     def test_people_mode_and_collision_handling(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -159,6 +159,14 @@ def _unique_target(target, reserved):
         idx += 1
 
 
+def format_bytes(num_bytes):
+    value = float(max(0, num_bytes or 0))
+    for unit in ('B', 'KB', 'MB', 'GB', 'TB'):
+        if value < 1024.0 or unit == 'TB':
+            return f'{int(value)} {unit}' if unit == 'B' else f'{value:.1f} {unit}'
+        value /= 1024.0
+
+
 def build_auto_plan(
     inputs,
     dest_root,
@@ -218,6 +226,10 @@ def build_auto_plan(
         src_key = str(src).casefold()
         if src_key in dup_set:
             if duplicate_mode == 'delete':
+                try:
+                    fsize = src.stat().st_size
+                except OSError:
+                    fsize = 0
                 items.append({
                     'source': str(src),
                     'target': '',
@@ -226,6 +238,7 @@ def build_auto_plan(
                     'month': '',
                     'place': '',
                     'person': '',
+                    'size': fsize,
                     'date_source': 'Birebir kopya (SHA-256)',
                     'action': 'delete_duplicate',
                     'already': False,
@@ -368,6 +381,7 @@ def build_auto_plan(
             'total': len(items),
             'to_move': sum(1 for x in items if x.get('action') == 'move' and not x['already']),
             'to_delete': sum(1 for x in items if x.get('action') == 'delete_duplicate'),
+            'saved_bytes': sum(int(x.get('size', 0)) for x in items if x.get('action') == 'delete_duplicate'),
             'duplicates': len(duplicates_found),
             'blurry': blurry_count,
             'already': skipped_same,
@@ -390,6 +404,7 @@ def apply_auto_plan(plan, journal_dir=None, progress=None, cancel_event=None, us
     todo = [item for item in plan['items'] if not item['already']]
     moved = 0
     deleted = 0
+    saved_bytes = 0
     errors = []
     total = len(todo)
     dest_root = plan.get('dest_root')
@@ -409,6 +424,7 @@ def apply_auto_plan(plan, journal_dir=None, progress=None, cancel_event=None, us
                     )
                     if ok:
                         deleted += 1
+                        saved_bytes += int(item.get('size', 0))
                         jf.write(json.dumps({
                             'action': 'delete_duplicate',
                             'source': str(src),
@@ -450,6 +466,7 @@ def apply_auto_plan(plan, journal_dir=None, progress=None, cancel_event=None, us
         'journal_path': str(jpath),
         'moved': moved,
         'deleted': deleted,
+        'saved_bytes': saved_bytes,
         'errors': errors,
     }
 

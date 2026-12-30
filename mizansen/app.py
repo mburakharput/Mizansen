@@ -79,6 +79,14 @@ def main():
     from . import release_updater
     window._updater=install_qt(window,CONFIG,release_updater,auto_check=getattr(sys,'frozen',False))
     window.show()
+    if '--self-test' not in sys.argv:
+        window.nav_buttons['HizliTasnif'].click()
+        if '--quick-sort' in sys.argv:
+            qs_idx = sys.argv.index('--quick-sort')
+            if qs_idx + 1 < len(sys.argv):
+                target_folder = sys.argv[qs_idx + 1]
+                if Path(target_folder).exists():
+                    window.quick_sort_page.handle_inputs([target_folder])
     if '--self-test' in sys.argv:
         import json
         from PySide6.QtCore import QTimer
