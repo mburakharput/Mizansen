@@ -18,7 +18,7 @@ class ModelVerificationScriptTests(unittest.TestCase):
         self.assertNotIn('scan_archive', text)
 
     def test_windows_entry_point_exists(self):
-        text = (ROOT / 'modeli_dogrula.bat').read_text(encoding='utf-8')
+        text = (ROOT / 'scripts' / 'modeli_dogrula.bat').read_text(encoding='utf-8')
         self.assertIn('scripts\\verify_clip_model.py', text)
         self.assertIn('pause', text)
 

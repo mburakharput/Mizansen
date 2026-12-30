@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def run(*args): subprocess.run(args,cwd=ROOT,check=True)
 
 def dependency():
-    info=ROOT/'build-dependency.json'
+    info=ROOT/'packaging'/'build-dependency.json'
     if not info.exists():return
     config=json.loads(info.read_text());dest=ROOT/config['destination']
     local=os.environ.get('BUILD_BUNDLE_FILE','');archive=ROOT/'build-tools.zip'
@@ -87,7 +87,7 @@ if __name__=='__main__':
             if hashlib.sha256(source.read_bytes()).hexdigest() != expected_digest:
                 raise SystemExit('Pinned CLIP checksum mismatch: ' + name)
             shutil.copyfile(source, model_target / name)
-        run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','Mizansen.spec')
+        run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','packaging/Mizansen.spec')
         package=ROOT/'dist/Mizansen'
     else:
         entry='app.py' if app=='PlaylistStudio' else 'kanal_editor_v046.py'

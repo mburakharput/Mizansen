@@ -4,8 +4,6 @@
 !/.gitattributes
 !/main.py
 !/Mizansen.bat
-!/build_exe.py
-!/Mizansen.spec
 !/requirements.txt
 !/README.md
 !/README.en.md
@@ -44,7 +42,6 @@
 **/*.pyc
 
 !/Mizansen.bat
-!/requirements-build.txt
 !/mizansen/assets/mizansen.png
 !/mizansen/assets/mizansen.ico
 
@@ -55,12 +52,11 @@
 !/update_tests/
 !/update_tests/*.py
 !/release-config.json
-!/build-dependency.json
 
 # Reviewed Windows launch/test helpers and guided smoke runner
 !/başlat.bat
-!/modeli_dogrula.bat
-!/testleri_çalıştır.bat
+!/scripts/modeli_dogrula.bat
+!/scripts/testleri_çalıştır.bat
 !/scripts/test_guided_windows.ps1
 !/scripts/register_context_menu.ps1
 

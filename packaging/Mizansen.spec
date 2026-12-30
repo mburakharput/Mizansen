@@ -1,12 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
+ROOT = Path(SPECPATH).resolve().parent
 block_cipher = None
 
 datas = [
-    ('mizansen/assets', 'mizansen/assets'),
-    ('models', 'models'),
-    ('tools', 'tools'),
+    (str(ROOT / 'mizansen/assets'), 'mizansen/assets'),
+    (str(ROOT / 'models'), 'models'),
+    (str(ROOT / 'tools'), 'tools'),
 ]
 
 hiddenimports = [
@@ -31,8 +33,8 @@ hiddenimports = [
 hiddenimports += collect_submodules('mizansen')
 
 a = Analysis(
-    ['main.py'],
-    pathex=['.'],
+    [str(ROOT / 'main.py')],
+    pathex=[str(ROOT)],
     binaries=[],
     datas=datas,
     hiddenimports=hiddenimports,
@@ -77,7 +79,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='mizansen/assets/mizansen.ico',
+    icon=str(ROOT / 'mizansen/assets/mizansen.ico'),
 )
 coll = COLLECT(
     exe,

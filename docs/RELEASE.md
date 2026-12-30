@@ -21,7 +21,7 @@ Prepare reviewed release draft akışı, aynı commit'in başarılı main-push b
 
 İlk yeni Setup bir kez elle yüklenir. Ardından kurulu uygulama açılıştan sonra ve altı saatte bir denetler. Yeni sürümde bilgi verir; Güncellemeleri kontrol et yalnız sonuç gösterir. Güncelleştir paketi doğrular, mevcut kaydetme ve çalışan iş kontrolleri üzerinden kapanır, kurulum yardımcısı uygulamanın bitmesini bekler ve dosyayı değiştirmeye kapalı tutarak son boyut/özet denetimini yapar. Başarılı kurulumdan sonra uygulama yeniden açılır. Zorla kapatma ve Windows'u zorla yeniden başlatma yapılmaz.
 
-Kaynaktan çalıştırmada requirements-build.txt bağımlılıklarını yükleyin.
+Kaynaktan çalıştırmada packaging/requirements-build.txt bağımlılıklarını yükleyin.
 
 ## Program Files kurulumu
 

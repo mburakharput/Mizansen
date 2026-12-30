@@ -45,7 +45,7 @@ python -m venv .venv
 
 ### Running Tests
 ```powershell
-.\testleri_çalıştır.bat
+.\scripts\testleri_çalıştır.bat
 ```
 
 ---
@@ -58,9 +58,8 @@ Mizansen/
 ├── mizansen/                # Main application package
 ├── models/                  # Local face/image analysis models
 ├── scripts/                 # Model download and utility scripts
-├── packaging/               # Windows packaging configuration
+├── packaging/               # Windows packaging and EXE build scripts
 ├── tests/                   # Unit and integration tests
-├── build_exe.py             # PyInstaller EXE build script
 └── docs/                    # User guides and RELEASE.md
 ```
 

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "QT_QPA_PLATFORM=offscreen"
 set "PYTHONUTF8=1"
 set "LOG=mizansen-test-sonuc.txt"

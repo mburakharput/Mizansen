@@ -4,7 +4,7 @@ import sys
 import subprocess
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 def build():
     print("=" * 60)
@@ -15,7 +15,7 @@ def build():
     venv_pyinstaller = BASE_DIR / '.venv' / 'Scripts' / 'pyinstaller.exe'
     pyinstaller_cmd = str(venv_pyinstaller) if venv_pyinstaller.exists() else 'pyinstaller'
 
-    spec_file = BASE_DIR / 'Mizansen.spec'
+    spec_file = BASE_DIR / 'packaging' / 'Mizansen.spec'
     if not spec_file.exists():
         print(f"HATA: {spec_file} bulunamadı!")
         sys.exit(1)

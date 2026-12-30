@@ -45,7 +45,7 @@ python -m venv .venv
 
 ### Testleri Çalıştırma
 ```powershell
-.\testleri_çalıştır.bat
+.\scripts\testleri_çalıştır.bat
 ```
 
 ---
@@ -58,9 +58,8 @@ Mizansen/
 ├── mizansen/                # Ana uygulama paketi
 ├── models/                  # Yerel yüz/görüntü analiz modelleri
 ├── scripts/                 # Model indirme ve yardımcı betikler
-├── packaging/               # Windows paketleme yapılandırması
+├── packaging/               # Windows paketleme ve EXE derleme betikleri
 ├── tests/                   # Birim ve entegrasyon testleri
-├── build_exe.py             # PyInstaller EXE derleme betiği
 └── docs/                    # Kullanım kılavuzları ve RELEASE.md
 ```
 
