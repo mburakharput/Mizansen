@@ -114,12 +114,40 @@ def main():
                 target_idx = i + 1
                 break
         sb_layout.insertWidget(target_idx, qbtn)
+    # Merge "Tüm Fotoğraflar" and "Videolar" into a single sidebar item with tabs inside the page.
+    if 'Fotograflar' in window.nav_buttons and 'Videolar' in window.nav_buttons:
+        from PySide6.QtWidgets import QTabBar
+        window.nav_buttons['Fotograflar'].setText('Medya Galerisi')
+        window.nav_buttons['Videolar'].setVisible(False)
+        gallery_widget = window.pages.widget(1)
+        if gallery_widget is not None and gallery_widget.layout() is not None:
+            media_tabs = QTabBar(gallery_widget)
+            media_tabs.addTab('📷  Fotoğraflar')
+            media_tabs.addTab('🎬  Videolar')
+            media_tabs.setExpanding(False)
+            media_tabs.setDrawBase(False)
+            gallery_widget.layout().insertWidget(0, media_tabs)
+            window._media_tabs = media_tabs
+            def _on_media_tab(idx):
+                if getattr(window, '_syncing_media_tab', False):
+                    return
+                window.navigate('Videolar' if idx == 1 else 'Fotograflar')
+                window.set_active_nav('Fotograflar')
+            media_tabs.currentChanged.connect(_on_media_tab)
     orig_set_active = window.set_active_nav
     def _clean_set_active(key):
         if hasattr(window, 'source_combo'):
             window.source_combo.hidePopup()
         if hasattr(window, 'type_combo'):
             window.type_combo.hidePopup()
+        if hasattr(window, '_media_tabs') and key in ('Fotograflar', 'Videolar'):
+            window._syncing_media_tab = True
+            try:
+                window._media_tabs.setCurrentIndex(1 if key == 'Videolar' else 0)
+            finally:
+                window._syncing_media_tab = False
+            orig_set_active('Fotograflar')
+            return
         orig_set_active(key)
     window.set_active_nav = _clean_set_active
     from .update_ui import install_qt
