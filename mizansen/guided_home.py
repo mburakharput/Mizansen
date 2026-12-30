@@ -183,7 +183,8 @@ def build_guided_entry(window):
     panel = QFrame(canvas)
     panel.setObjectName("GuidedWorkflow")
     outer = QVBoxLayout(panel)
-    outer.setContentsMargins(18, 15, 18, 15)
+    outer.setContentsMargins(14, 10, 14, 10)
+    outer.setSpacing(6)
     heading = QLabel("Arşivini üç adımda düzenle")
     heading.setObjectName("GuidedWorkflowHeading")
     outer.addWidget(heading)
@@ -214,7 +215,7 @@ def build_guided_entry(window):
             lambda _: refresh_source_choices(window))
 
     steps = QHBoxLayout()
-    steps.setSpacing(10)
+    steps.setSpacing(8)
     for step, text, explanation in (
         ("source", "📁  1 · Kaynak seç", "Fotoğraf klasörünü kaydet; analiz yalnızca ikinci adımda başlar."),
         ("analysis", "🔎  2 · Analiz et", "İçerik ve yüz eşleştirme önerilerini oluştur."),

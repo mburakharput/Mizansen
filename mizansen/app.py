@@ -124,6 +124,8 @@ def main():
     from .update_config import CONFIG
     from . import release_updater
     window._updater=install_qt(window,CONFIG,release_updater,auto_check=getattr(sys,'frozen',False))
+    # Hide the redundant top-left "Güncellemeler" menu bar; the button lives in the bottom-right status bar.
+    window.menuBar().setVisible(False)
     from .toast import install_toast_notifications
     install_toast_notifications(window)
     window.show()

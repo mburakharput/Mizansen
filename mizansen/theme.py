@@ -94,7 +94,7 @@ QFrame#MemoryHero QLabel {{
     background: transparent;
 }}
 QLabel#HeroTitle {{
-    font-size: 26pt;
+    font-size: 22pt;
     font-weight: 700;
     color: #FFFFFF;
 }}
@@ -130,7 +130,7 @@ QFrame#CompactStat:hover {{
     background: {hover};
 }}
 QLabel#StatNumber {{
-    font-size: 23pt;
+    font-size: 19pt;
     font-weight: 700;
     color: {accent_text};
 }}
@@ -457,7 +457,7 @@ QPushButton#GuidedStep {{
     color: {text};
     border: 1px solid {border};
     border-radius: 10px;
-    padding: 12px;
+    padding: 9px 12px;
     text-align: left;
     font-weight: 600;
 }}
