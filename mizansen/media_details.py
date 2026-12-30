@@ -30,7 +30,7 @@ class MediaDetailsDialog(QDialog):
         if not pixmap.isNull():
             preview.setPixmap(pixmap.scaled(850, 530, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
         else:
-            preview.setText('Bu dosya icin onizleme bulunamadi.')
+            preview.setText('Bu dosya için önizleme bulunamadı.')
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(preview)
@@ -39,5 +39,5 @@ class MediaDetailsDialog(QDialog):
         details.setReadOnly(True)
         details.setMaximumHeight(175)
         size_mb = record['size'] / 1048576
-        details.setPlainText(f"Dosya adi: {record['name']}\nTur: {record['kind']}\nBoyut: {size_mb:.2f} MB\nTarih: {record['date'] or 'Bilinmiyor'}\nKaynak: {record['source']}\nKlasor: {record['folder']}\nDepolama: {('Google Drive' if record['cloud'] else 'Yerel disk')}")
+        details.setPlainText(f"Dosya adı: {record['name']}\nTür: {record['kind']}\nBoyut: {size_mb:.2f} MB\nTarih: {record['date'] or 'Bilinmiyor'}\nKaynak: {record['source']}\nKlasör: {record['folder']}\nDepolama: {('Google Drive' if record['cloud'] else 'Yerel disk')}")
         layout.addWidget(details)

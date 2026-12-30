@@ -42,7 +42,7 @@ def find_filename_date(filename):
     if len(unique_days) > 1:
         return (None, 'Coklu tarih - incele')
     if not candidates:
-        return (None, 'Tarih bulunamadi')
+        return (None, 'Tarih bulunamadı')
     return (candidates[0][0], candidates[0][1])
 
 def capture_day(value):
@@ -63,7 +63,7 @@ def load_photos():
     with database.connect() as db:
         archive = db.execute("\n            SELECT s.archive_id, s.root_folder_id\n            FROM archive_settings s\n            JOIN archives a\n              ON a.id = s.archive_id\n            WHERE a.kind = 'google_drive'\n            ORDER BY s.archive_id\n            LIMIT 1\n        ").fetchone()
         if not archive:
-            raise RuntimeError('Google Drive arsivi bulunamadi.')
+            raise RuntimeError('Google Drive arşivi bulunamadı.')
         archive_id, root_id = archive
         return db.execute("\n            WITH RECURSIVE subtree(id) AS (\n                SELECT ?\n                UNION\n                SELECT f.drive_id\n                FROM drive_folders f\n                JOIN subtree s\n                  ON f.parent_id = s.id\n                WHERE f.archive_id = ?\n            )\n            SELECT\n                d.drive_id,\n                d.name,\n                d.folder_path,\n                d.capture_time\n            FROM drive_media d\n            JOIN subtree s\n              ON d.parent_id = s.id\n            WHERE d.archive_id = ?\n              AND d.mime_type LIKE 'image/%'\n        ", (root_id, archive_id, archive_id)).fetchall()
 

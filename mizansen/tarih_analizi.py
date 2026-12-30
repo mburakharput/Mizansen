@@ -67,7 +67,7 @@ def load_drive_media():
     with database.connect() as db:
         archive = db.execute("\n            SELECT s.archive_id, s.root_folder_id\n            FROM archive_settings s\n            JOIN archives a ON a.id = s.archive_id\n            WHERE a.kind = 'google_drive'\n            ORDER BY s.archive_id\n            LIMIT 1\n        ").fetchone()
         if archive is None:
-            raise RuntimeError('Google Drive arsiv koku bulunamadi.')
+            raise RuntimeError('Google Drive arşiv kökü bulunamadı.')
         archive_id, root_id = archive
         rows = db.execute("\n            WITH RECURSIVE subtree(id) AS (\n                SELECT ?\n                UNION\n                SELECT f.drive_id\n                FROM drive_folders f\n                JOIN subtree s ON f.parent_id = s.id\n                WHERE f.archive_id = ?\n            )\n            SELECT\n                d.name,\n                d.folder_path,\n                d.capture_time\n            FROM drive_media d\n            JOIN subtree s ON d.parent_id = s.id\n            WHERE d.archive_id = ?\n              AND d.mime_type LIKE 'image/%'\n        ", (root_id, archive_id, archive_id)).fetchall()
     return rows

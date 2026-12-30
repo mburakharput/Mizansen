@@ -178,15 +178,15 @@ class MizansenWindow(QMainWindow):
         toolbar = QHBoxLayout()
         self.source_combo = QComboBox()
         self.source_combo.currentIndexChanged.connect(self.source_changed)
-        self.add_button = QPushButton('Arsiv Ekle')
+        self.add_button = QPushButton('Arşiv Ekle')
         self.add_button.clicked.connect(self.add_archive)
-        self.scan_button = QPushButton('Yerel Arsivi Tara')
+        self.scan_button = QPushButton('Yerel Arşivi Tara')
         self.scan_button.clicked.connect(self.start_scan)
         self.stop_button = QPushButton('Durdur')
         self.stop_button.clicked.connect(self.stop_scan)
         self.stop_button.setEnabled(False)
         self.type_combo = QComboBox()
-        self.type_combo.addItems(['Tum Medya', 'Fotograf', 'Video'])
+        self.type_combo.addItems(['Tüm Medya', 'Fotoğraf', 'Video'])
         self.type_combo.currentIndexChanged.connect(self.show_records)
         toolbar.addWidget(self.source_combo, 3)
         toolbar.addWidget(self.add_button)
@@ -308,14 +308,14 @@ class MizansenWindow(QMainWindow):
                 WHERE archive_id = ?
             ''', (archive_id,)).fetchone()
             if not setting:
-                self.info.setText('Google Drive arsiv koku bulunamadi.')
+                self.info.setText('Google Drive arşiv kökü bulunamadı.')
                 return
             root_id = setting[0]
             folders = db.execute('\n                SELECT drive_id, name, parent_id, full_path\n                FROM drive_folders\n                WHERE archive_id = ?\n            ', (archive_id,)).fetchall()
             media = db.execute('\n                SELECT drive_id, name, mime_type,\n                       size, capture_time, folder_path,\n                       parent_id\n                FROM drive_media\n                WHERE archive_id = ?\n            ', (archive_id,)).fetchall()
         info = {row[0]: {'name': row[1], 'parent': row[2], 'path': row[3]} for row in folders}
         if root_id not in info:
-            self.info.setText('Kok klasor katalogda yok.')
+            self.info.setText('Kök klasör katalogda yok.')
             return
         for fid, item in info.items():
             self.folder_children[item['parent']].append(fid)
@@ -459,7 +459,7 @@ class MizansenWindow(QMainWindow):
             for col, value in enumerate(values):
                 self.table.setItem(row_index, col, QTableWidgetItem(str(value)))
         self.table.setSortingEnabled(True)
-        self.info.setText(f'{len(records)} medya kaydi | Listede ilk {len(display)} kayit')
+        self.info.setText(f'{len(records)} medya kaydı | Listede ilk {len(display)} kayıt')
         self.gallery.clear()
         if self.tabs.currentIndex() == 1:
             self.load_gallery()
@@ -472,7 +472,7 @@ class MizansenWindow(QMainWindow):
             return
         archive_id, name, kind, folder = archive
         if not Path(folder).is_dir():
-            QMessageBox.warning(self, 'Kaynak Yok', 'Yerel arsiv klasoru erisilebilir degil.')
+            QMessageBox.warning(self, 'Kaynak Yok', 'Yerel arşiv klasörü erişilebilir değil.')
             return
         self.cancel_event = threading.Event()
         self.thread = QThread()
@@ -536,7 +536,7 @@ class MizansenWindow(QMainWindow):
         self.setWindowTitle('Mizansen - Birleşik Akıllı Galeri')
         self.gallery.setIconSize(QSize(180, 180))
         self.gallery.setGridSize(QSize(215, 230))
-        self.more_button = QPushButton('Sonraki 100 Fotograf / Video')
+        self.more_button = QPushButton('Sonraki 100 Fotoğraf / Video')
         self.more_button.clicked.connect(self.load_next_page)
         right_layout = self.tabs.parentWidget().layout()
         right_layout.addWidget(self.more_button)
@@ -623,7 +623,7 @@ class MizansenWindow(QMainWindow):
         if self.active_worker is not None:
             self.closing_requested = True
             self.active_worker.requestInterruption()
-            self.info.setText('Indirme islemi durduruluyor...')
+            self.info.setText('İndirme işlemi durduruluyor...')
             event.ignore()
             return
         self._catalog_closeEvent(event)
@@ -757,7 +757,7 @@ class MizansenWindow(QMainWindow):
         heading = QVBoxLayout()
         brand = QLabel('Mizansen')
         brand.setObjectName('Brand')
-        subtitle = QLabel('Fotograflarin, anilarin, tek bir yerde.')
+        subtitle = QLabel('Fotoğrafların, anıların, tek bir yerde.')
         subtitle.setObjectName('Subtitle')
         heading.addWidget(brand)
         heading.addWidget(subtitle)

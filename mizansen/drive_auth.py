@@ -14,7 +14,7 @@ SCOPES = ['https://www.googleapis.com/auth/drive.readonly']
 
 def connect():
     if not CREDENTIALS.is_file():
-        raise FileNotFoundError('credentials.json bulunamadi.')
+        raise FileNotFoundError('credentials.json bulunamadı.')
     creds = None
     if TOKEN.exists():
         creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES)
@@ -34,7 +34,7 @@ def get_test_ids():
     with database.connect() as db:
         row = db.execute("\n            SELECT root_folder_id\n            FROM archive_settings s\n            JOIN archives a ON a.id = s.archive_id\n            WHERE a.kind = 'google_drive'\n            LIMIT 1\n        ").fetchone()
         if not row:
-            raise RuntimeError('Drive arsiv koku yok.')
+            raise RuntimeError('Drive arşiv kökü yok.')
         root_id = row[0]
         folders = db.execute('\n            SELECT drive_id, parent_id\n            FROM drive_folders\n        ').fetchall()
         media = db.execute("\n            SELECT drive_id, parent_id\n            FROM drive_media\n            WHERE mime_type LIKE 'image/%'\n        ").fetchall()

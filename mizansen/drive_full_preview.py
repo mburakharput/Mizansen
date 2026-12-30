@@ -230,11 +230,11 @@ def select_test_photo():
     with database.connect() as db:
         row = db.execute("\n            SELECT s.archive_id, s.root_folder_id\n            FROM archive_settings s\n            JOIN archives a ON a.id = s.archive_id\n            WHERE a.kind = 'google_drive'\n            LIMIT 1\n        ").fetchone()
         if row is None:
-            raise RuntimeError('Google Drive arşivi bulunamadi.')
+            raise RuntimeError('Google Drive arşivi bulunamadı.')
         archive_id, root_id = row
         candidate = db.execute("\n            WITH RECURSIVE subtree(id) AS (\n                SELECT ?\n                UNION\n                SELECT f.drive_id\n                FROM drive_folders f\n                JOIN subtree s ON f.parent_id = s.id\n                WHERE f.archive_id = ?\n            )\n            SELECT d.drive_id, d.name,\n                   d.modified_time\n            FROM drive_media d\n            JOIN subtree s ON d.parent_id = s.id\n            WHERE d.archive_id = ?\n              AND d.mime_type IN (\n                  'image/jpeg',\n                  'image/png',\n                  'image/webp'\n              )\n              AND d.size > 0\n              AND d.size <= ?\n            ORDER BY d.size ASC\n            LIMIT 1\n        ", (root_id, archive_id, archive_id, MAX_DOWNLOAD)).fetchone()
     if candidate is None:
-        raise RuntimeError('Teste uygun fotograf bulunamadi.')
+        raise RuntimeError('Teste uygun fotoğraf bulunamadı.')
     return candidate
 if __name__ == '__main__':
     database.initialize()
