@@ -13,7 +13,7 @@ import threading
 from collections import defaultdict
 from pathlib import Path
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSplitter,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -232,6 +233,7 @@ class QuickSortPage(QWidget):
         self.last_journal = latest_journal()
         self.last_dest_root = None
         self.dest_override = None
+        self._preview_path = None
         self.worker = None
         self.cancel_event = threading.Event()
         self.watch_monitor = None
@@ -353,12 +355,15 @@ class QuickSortPage(QWidget):
         self.progress.setVisible(False)
         root.addWidget(self.progress)
 
-        # Preview stack: 0 = collapsible folder summary tree, 1 = flat file table
+        # Preview stack + large image preview side-by-side
         self.preview_stack = QStackedWidget()
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels(['Klasör / İşlem', 'Sayı'])
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.tree.currentItemChanged.connect(self._on_tree_selection_changed)
+        self.tree.itemClicked.connect(lambda item, _col: self._on_tree_selection_changed(item, None))
+        self.tree.itemDoubleClicked.connect(self._on_tree_double_clicked)
         self.preview_stack.addWidget(self.tree)
 
         self.table = QTableWidget(0, 3)
@@ -367,8 +372,35 @@ class QuickSortPage(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.currentCellChanged.connect(self._on_table_selection_changed)
+        self.table.cellDoubleClicked.connect(self._on_table_double_clicked)
         self.preview_stack.addWidget(self.table)
-        root.addWidget(self.preview_stack, 1)
+
+        preview_card = QFrame()
+        preview_card.setObjectName('QuickPreviewCard')
+        preview_card.setMinimumWidth(300)
+        preview_card.setStyleSheet(
+            'QFrame#QuickPreviewCard { border: 1px solid rgba(128,128,128,0.28); border-radius: 10px; background: rgba(128,128,128,0.05); }'
+        )
+        p_lay = QVBoxLayout(preview_card)
+        p_lay.setContentsMargins(10, 10, 10, 10)
+        self.preview_image = QLabel('Önizlemek için bir fotoğrafa tıklayın')
+        self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_image.setMinimumSize(280, 220)
+        self.preview_image.setWordWrap(True)
+        self.preview_caption = QLabel('')
+        self.preview_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_caption.setWordWrap(True)
+        self.preview_caption.setStyleSheet('font-size: 12px; opacity: 0.85;')
+        p_lay.addWidget(self.preview_image, 1)
+        p_lay.addWidget(self.preview_caption)
+
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(self.preview_stack)
+        splitter.addWidget(preview_card)
+        splitter.setStretchFactor(0, 3)
+        splitter.setStretchFactor(1, 2)
+        root.addWidget(splitter, 1)
 
         # Actions row
         actions = QHBoxLayout()
@@ -536,6 +568,7 @@ class QuickSortPage(QWidget):
         self.current_plan = None
         self.tree.clear()
         self.table.setRowCount(0)
+        self._clear_preview()
         self.apply_btn.setEnabled(False)
         self.clear_plan_btn.setEnabled(False)
         self.rename_clusters_btn.setEnabled(False)
@@ -605,16 +638,85 @@ class QuickSortPage(QWidget):
             return
         self._start_plan_worker(inputs, self._infer_dest(inputs), self._current_opts(), 'Fotoğraflar taranıyor…')
 
+    def _clear_preview(self, message='Önizlemek için bir fotoğrafa tıklayın'):
+        self._preview_path = None
+        self.preview_image.clear()
+        self.preview_image.setText(message)
+        self.preview_caption.setText('')
+
+    def _show_preview(self, item_data):
+        if not item_data:
+            self._clear_preview()
+            return
+        src = Path(item_data['source'])
+        self._preview_path = src
+        if not src.is_file():
+            self._clear_preview(f'Dosya bulunamadı:\n{src.name}')
+            return
+        info_text = f"{src.name}\n{item_data.get('relative', '')} · {item_data.get('date_source', '')}"
+        self.preview_caption.setText(info_text)
+        ext = src.suffix.lower()
+        if ext in {'.mp4', '.mov', '.m4v', '.3gp', '.mkv', '.webm', '.avi', '.wmv'}:
+            self.preview_image.clear()
+            self.preview_image.setText(f'🎬 Video dosyası\n\n{src.name}\n\n(Çift tıklayarak açabilirsiniz)')
+            return
+        reader = QImageReader(str(src))
+        reader.setAutoTransform(True)
+        image = reader.read()
+        if image.isNull():
+            self.preview_image.clear()
+            self.preview_image.setText(f'Önizleme yüklenemedi:\n{src.name}')
+            return
+        pix = QPixmap.fromImage(image)
+        target_size = self.preview_image.size()
+        self.preview_image.setPixmap(
+            pix.scaled(
+                max(260, target_size.width() - 8),
+                max(200, target_size.height() - 8),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+
+    def _on_tree_selection_changed(self, current, _previous):
+        if current is None:
+            return
+        data = current.data(0, Qt.ItemDataRole.UserRole)
+        if data:
+            self._show_preview(data)
+
+    def _on_tree_double_clicked(self, item, _column):
+        data = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if data and sys.platform == 'win32' and Path(data['source']).is_file():
+            os.startfile(data['source'])
+
+    def _on_table_selection_changed(self, row, _col, _prev_row, _prev_col):
+        if row < 0:
+            return
+        cell = self.table.item(row, 0)
+        data = cell.data(Qt.ItemDataRole.UserRole) if cell else None
+        if data:
+            self._show_preview(data)
+
+    def _on_table_double_clicked(self, row, _col):
+        cell = self.table.item(row, 0)
+        data = cell.data(Qt.ItemDataRole.UserRole) if cell else None
+        if data and sys.platform == 'win32' and Path(data['source']).is_file():
+            os.startfile(data['source'])
+
     def _populate_views(self, items):
         # Populate flat file table
         self.table.setRowCount(min(len(items), 250))
         for row, item in enumerate(items[:250]):
-            self.table.setItem(row, 0, QTableWidgetItem(Path(item['source']).name))
+            first_cell = QTableWidgetItem(Path(item['source']).name)
+            first_cell.setData(Qt.ItemDataRole.UserRole, item)
+            self.table.setItem(row, 0, first_cell)
             self.table.setItem(row, 1, QTableWidgetItem(item['relative']))
             self.table.setItem(row, 2, QTableWidgetItem(item['date_source']))
 
         # Populate collapsible folder summary tree
         self.tree.clear()
+        self._clear_preview()
         groups = defaultdict(list)
         for item in items:
             if item.get('action') == 'delete_duplicate':
@@ -622,15 +724,17 @@ class QuickSortPage(QWidget):
             else:
                 rel = str(item.get('relative', '')).replace('\\', '/')
                 folder_key = rel.rsplit('/', 1)[0] if '/' in rel else '(Kök)'
-            groups[folder_key].append(Path(item['source']).name)
+            groups[folder_key].append(item)
 
         for folder_key in sorted(groups.keys()):
-            names = groups[folder_key]
-            parent = QTreeWidgetItem([folder_key, f'{len(names)} dosya'])
-            for name in names[:50]:
-                parent.addChild(QTreeWidgetItem([name, '']))
-            if len(names) > 50:
-                parent.addChild(QTreeWidgetItem([f'… ve {len(names) - 50} dosya daha', '']))
+            group_items = groups[folder_key]
+            parent = QTreeWidgetItem([folder_key, f'{len(group_items)} dosya'])
+            for gitem in group_items[:50]:
+                child = QTreeWidgetItem([Path(gitem['source']).name, ''])
+                child.setData(0, Qt.ItemDataRole.UserRole, gitem)
+                parent.addChild(child)
+            if len(group_items) > 50:
+                parent.addChild(QTreeWidgetItem([f'… ve {len(group_items) - 50} dosya daha', '']))
             self.tree.addTopLevelItem(parent)
 
     def _on_progress(self, current, total, name):
