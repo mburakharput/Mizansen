@@ -233,15 +233,19 @@ class ContentPage(QWidget):
         self.review_search_index={code:build_review_search_index(rows)
                                   for code,rows in self.group_cache.items()}
         icons={
-            'self':'👤', 'spouse':'💑', 'couple':'💞', 'family':'👨‍👩‍👧',
-            'friends':'👥', 'people':'🧍', 'family_friends':'🤝', 'other_people':'🙂',
-            'screenshots':'📱', 'documents':'📄', 'memes':'💬', 'nature':'🌄',
+            'people':'🧍',
+            'self':'👤', 'spouse':'💑', 'couple':'💞',
+            'mother':'👩', 'father':'👨', 'child':'🧒', 'sibling':'🧑‍🤝‍🧑', 'relative':'🏡',
+            'family':'👨‍👩‍👧', 'friends':'👥', 'mixed':'🤝', 'other_people':'🙂',
+            'screenshots':'📱', 'documents':'📄', 'memes':'💬', 'scenery':'🌄',
             'animals':'🐾', 'food':'🍽️', 'objects':'📦', 'review':'🔍',
         }
+        sub_people={'self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people'}
         for code,name in engine.GROUPS.items():
             members=cached_group_members(self.group_cache,code)
             icon_txt=icons.get(code,'📁')
-            item=QListWidgetItem(f'{icon_txt}  {name}  ({len(members)})')
+            prefix='   ↳ ' if code in sub_people else ''
+            item=QListWidgetItem(f'{prefix}{icon_txt}  {name}  ({len(members)})')
             item.setData(Qt.ItemDataRole.UserRole,code)
             cover=next((r.get('thumbnail') for r in members if r.get('thumbnail')),None)
             if cover:

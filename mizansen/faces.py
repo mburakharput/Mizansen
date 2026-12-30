@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 from .paths import BASE, RESOURCE_DIR
 DB=BASE/'face_profiles.db'
 MODELS=RESOURCE_DIR/'models'/'faces'
-ROLES={'self':'Kendim (eşiniz)', 'spouse':'Eşim (siz)', 'family':'Ailem', 'friends':'Arkadaşlar'}
+ROLES={'self':'Kendim', 'spouse':'Eşim', 'mother':'Anne', 'father':'Baba', 'child':'Çocuk', 'sibling':'Kardeş', 'relative':'Akraba', 'family':'Ailem', 'friends':'Arkadaşlar'}
 VERSION='sface-v1'
 _lock=threading.RLock()
 _model=None
@@ -123,7 +123,7 @@ def extract(source):
 
 def enroll(archive,person,role,paths,cancel=None,progress=None):
     if role not in ROLES or not str(person).strip(): raise ValueError('Kişi ve grubu seçilmelidir.')
-    if role in ('self','spouse'): person=role
+    if role in ('self','spouse','mother','father','child','sibling','relative'): person=role
     result={'added':0,'errors':[]}
     for path in paths:
         if cancel and cancel.is_set(): break
@@ -165,10 +165,10 @@ def match(faces,samples):
             return ('review',0,'Kişi eşleşmesi belirsiz; inceleyin.')
         roles.append(ranked[0][1])
     if 'unknown' in roles: label='other_people'
-    elif len(roles)==1 and roles[0] in ('self','spouse'): label=roles[0]
+    elif len(roles)==1 and roles[0] in ('self','spouse','mother','father','child','sibling','relative'): label=roles[0]
     elif len(roles)==2 and set(roles)=={'self','spouse'}: label='couple'
-    elif 'family' in roles and 'friends' in roles: label='mixed'
-    elif 'family' in roles: label='family'
+    elif any(r in ('mother','father','child','sibling','relative','family') for r in roles) and 'friends' in roles: label='mixed'
+    elif any(r in ('mother','father','child','sibling','relative','family') for r in roles): label='family'
     elif 'friends' in roles: label='friends'
     else: label='review'
     return (label,0,'Tanıtılan yüz örnekleriyle yerel eşleştirme; onayınızı bekliyor.')

@@ -79,10 +79,17 @@ def _person_label_from_id(person_id):
     if not person_id:
         return UNKNOWN_PERSON
     text = str(person_id)
-    if text == 'self':
-        return 'Kendim'
-    if text == 'spouse':
-        return 'Eşim'
+    fixed = {
+        'self': 'Kendim',
+        'spouse': 'Eşim',
+        'mother': 'Anne',
+        'father': 'Baba',
+        'child': 'Çocuk',
+        'sibling': 'Kardeş',
+        'relative': 'Akraba',
+    }
+    if text in fixed:
+        return fixed[text]
     if ':' in text:
         return safe_folder_name(text.split(':', 1)[1], UNKNOWN_PERSON)
     return safe_folder_name(text, UNKNOWN_PERSON)

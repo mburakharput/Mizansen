@@ -161,8 +161,10 @@ class _RenameClustersDialog(QDialog):
 
             meta = QVBoxLayout()
             meta.addWidget(QLabel(f"<b>{info['label']}</b> · {info['count']} fotoğraf"))
-            edit = QLineEdit()
-            edit.setPlaceholderText(f"{info['label']} için isim (ör. Ali)")
+            edit = QComboBox()
+            edit.setEditable(True)
+            edit.addItems(['', 'Kendim', 'Eşim', 'Anne', 'Baba', 'Çocuk', 'Kardeş', 'Akraba', 'Arkadaş'])
+            edit.lineEdit().setPlaceholderText(f"{info['label']} için seç veya isim yaz")
             meta.addWidget(edit)
             row.addLayout(meta, 1)
             lay.addLayout(row)
@@ -174,7 +176,7 @@ class _RenameClustersDialog(QDialog):
         lay.addWidget(buttons)
 
     def mapping(self):
-        return {old: edit.text().strip() for old, edit in self.inputs.items() if edit.text().strip()}
+        return {old: edit.currentText().strip() for old, edit in self.inputs.items() if edit.currentText().strip()}
 
 
 class DropZone(QFrame):

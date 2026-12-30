@@ -23,10 +23,30 @@ STORE=BASE/'content_groups.db'
 CACHE=BASE/'content_preview_cache'
 REPORTS=BASE/'Raporlar'/'Icerik'
 LOCAL_URL='http://127.0.0.1:11434'
-PERSON_GROUPS=('self','spouse','couple','family','friends','mixed','other_people')
-GROUPS={'self':'Kendim','spouse':'Eşim','couple':'Eşimle','family':'Ailem','friends':'Arkadaşlar','people':'İnsanlar','mixed':'Aile ve Arkadaşlar','other_people':'Diğer Kişiler',
-        'screenshots':'Ekran Görüntüleri','documents':'Belgeler','memes':'Paylaşımlar ve Caps',
-        'scenery':'Manzara ve Doğa','animals':'Hayvanlar','food':'Yemekler','objects':'Eşyalar ve Diğer','review':'İncelenecek'}
+PERSON_GROUPS=('self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people')
+GROUPS={
+    'people':'İnsanlar',
+    'self':'Kendim',
+    'spouse':'Eşim',
+    'couple':'Eşimle',
+    'mother':'Anne',
+    'father':'Baba',
+    'child':'Çocuk',
+    'sibling':'Kardeş',
+    'relative':'Akraba',
+    'family':'Ailem',
+    'friends':'Arkadaşlar',
+    'mixed':'Aile ve Arkadaşlar',
+    'other_people':'Diğer Kişiler',
+    'screenshots':'Ekran Görüntüleri',
+    'documents':'Belgeler',
+    'memes':'Paylaşımlar ve Caps',
+    'scenery':'Manzara ve Doğa',
+    'animals':'Hayvanlar',
+    'food':'Yemekler',
+    'objects':'Eşyalar ve Diğer',
+    'review':'İncelenecek',
+}
 AUTO_GROUPS=[k for k in GROUPS if k not in PERSON_GROUPS]
 MODEL_VERSION='zamora-content-1'
 LOCAL_TRASH='.mizansen_cop_kutusu'
