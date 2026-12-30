@@ -8,12 +8,12 @@
 !/Mizansen.spec
 !/requirements.txt
 !/README.md
-!/DEVAM_NOTU.md
-!/AGENTS.md
-!/AKILLI_GRUPLAR_KULLANIM.md
-!/KISI_KLASORLERI.md
-!/TASNIF_KULLANIM.md
-!/YUZ_TANIMA_KULLANIM.md
+!/README.en.md
+!/docs/
+/docs/*
+!/docs/*.md
+!/docs/readme-assets/
+!/docs/readme-assets/*.svg
 !/mizansen/
 /mizansen/*
 !/mizansen/*.py
@@ -51,7 +51,6 @@
 !/update_tests/*.py
 !/release-config.json
 !/build-dependency.json
-!/RELEASE.md
 
 # Reviewed Windows launch/test helpers and guided smoke runner
 !/başlat.bat

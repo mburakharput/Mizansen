@@ -25,7 +25,7 @@
 ## Öne Çıkan Özellikler
 
 - **Yerel Yüz Eşleştirme & Kişi Klasörleri:** Arşiv bazında tanıtılan kişi örnekleriyle yerel ONNX/OpenCV tabanlı yüz önerileri; belirsiz eşleşmeler otomatik karar yerine inceleme kuyruğunda kalır.
-- **Güvenli Fiziksel Tasnif:** Ayrı kullanıcı onayıyla `Grup / Yıl / Türkçe Ay / Etkinlik` klasör düzenini oluşturur (`TASNIF_KULLANIM.md`).
+- **Güvenli Fiziksel Tasnif:** Ayrı kullanıcı onayıyla `Grup / Yıl / Türkçe Ay / Etkinlik` klasör düzenini oluşturur (`docs/TASNIF_KULLANIM.md`).
 - **Dahili Önizleme & Netlik Önerisi:** Fotoğraf ve video önizlemesi ana pencere içindedir; aynı çekim serisindeki kareler arasında en net olanı önerir, hiçbir fotoğrafı otomatik silmez.
 - **Google Drive & Yerel Arşiv Desteği:** Fotoğrafları uygulamaya yüklemeden kendi arşivlerinde yönetir; yerel çöp kutusu ve işlem günlüğünden güvenli geri alma sunar.
 - **Hızlı Katalog Araması:** Dosya adı, klasör, tarih ve içerik gruplarını tüm seçili katalogda tarar.
@@ -61,7 +61,7 @@ Mizansen/
 ├── packaging/               # Windows paketleme yapılandırması
 ├── tests/                   # Birim ve entegrasyon testleri
 ├── build_exe.py             # PyInstaller EXE derleme betiği
-└── AKILLI_GRUPLAR_KULLANIM.md / YUZ_TANIMA_KULLANIM.md / TASNIF_KULLANIM.md
+└── docs/                    # Kullanım kılavuzları ve RELEASE.md
 ```
 
 ---

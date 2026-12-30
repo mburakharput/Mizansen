@@ -25,7 +25,7 @@
 ## Key Features
 
 - **Local Face Matching & Person Folders:** Local ONNX/OpenCV-based face suggestions using person samples registered for each archive; uncertain matches remain in a review queue rather than being decided automatically.
-- **Safe Physical Organization:** Creates a `Group / Year / Turkish Month / Event` folder structure with separate user approval (`TASNIF_KULLANIM.md`).
+- **Safe Physical Organization:** Creates a `Group / Year / Turkish Month / Event` folder structure with separate user approval (`docs/TASNIF_KULLANIM.md`).
 - **Built-in Preview & Sharpness Suggestions:** Photo and video previews are integrated into the main window; the application suggests the sharpest image in a shooting sequence and never automatically deletes photos.
 - **Google Drive & Local Archive Support:** Manage photos in their existing archives without uploading them to the application; safely undo operations using the local trash and operation log.
 - **Fast Catalog Search:** Searches filenames, folders, dates, and content groups throughout the selected catalog.
@@ -61,7 +61,7 @@ Mizansen/
 ├── packaging/               # Windows packaging configuration
 ├── tests/                   # Unit and integration tests
 ├── build_exe.py             # PyInstaller EXE build script
-└── AKILLI_GRUPLAR_KULLANIM.md / YUZ_TANIMA_KULLANIM.md / TASNIF_KULLANIM.md
+└── docs/                    # User guides and RELEASE.md
 ```
 
 ---
