@@ -5,6 +5,7 @@ from .paths import BASE
 
 CONFIG_FILE = BASE / 'theme_config.json'
 _ARROW = (Path(__file__).parent / 'assets' / 'chevron.svg').as_posix()
+_CHECK = (Path(__file__).parent / 'assets' / 'check.svg').as_posix()
 
 _TEMPLATE = '''
 /* ====== Base & Windows ====== */
@@ -337,6 +338,7 @@ QCheckBox::indicator:hover {{
 QCheckBox::indicator:checked {{
     background: {accent};
     border-color: {accent};
+    image: url("{check}");
 }}
 
 /* ====== Tabs ====== */
@@ -569,6 +571,7 @@ LIGHT_THEME = _TEMPLATE.format(
     scroll_handle='#C9D1CD',
     scroll_hover='#99A8A1',
     arrow=_ARROW,
+    check=_CHECK,
 )
 
 DARK_THEME = _TEMPLATE.format(
@@ -598,6 +601,7 @@ DARK_THEME = _TEMPLATE.format(
     scroll_handle='#3A5A4E',
     scroll_hover='#4E7868',
     arrow=_ARROW,
+    check=_CHECK,
 )
 
 
