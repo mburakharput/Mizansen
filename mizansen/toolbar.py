@@ -79,7 +79,7 @@ class SoftControl(QObject):
                     width: 30px; border: none; background: transparent; }}
                 QComboBox::down-arrow {{ image: url("{self.arrow}"); width: 12px; height: 8px; }}
                 QComboBox QAbstractItemView {{ background: {popup}; color: {ink};
-                    border: 1px solid #DCDDD2; padding: 6px; outline: none;
+                    border: 1px solid {border}; outline: none;
                     selection-background-color: {selection}; selection-color: {ink}; }}'''
         else:
             style = f'QPushButton {{ {common} font-weight: {600 if self.primary else 500}; }}'

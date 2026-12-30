@@ -252,6 +252,11 @@ QPushButton#ThemeToggle:hover {{
     border-color: {accent};
     background: {hover};
 }}
+QPushButton#IconClearBtn {{
+    padding: 4px 8px;
+    min-width: 28px;
+    border-radius: 8px;
+}}
 
 /* ====== Inputs & Dropdowns ====== */
 QLineEdit, QComboBox, QDateEdit, QSpinBox {{
@@ -298,21 +303,9 @@ QComboBox QAbstractItemView, QComboBox QListView {{
     background: {elevated};
     color: {text};
     border: 1px solid {border_strong};
-    border-radius: 8px;
-    padding: 4px;
     outline: none;
     selection-background-color: {accent_soft};
     selection-color: {text};
-}}
-QComboBox::item {{
-    padding: 6px 10px;
-    border-radius: 5px;
-    color: {text};
-    background: transparent;
-}}
-QComboBox::item:selected {{
-    background: {accent_soft};
-    color: {text};
 }}
 
 /* ====== CheckBoxes ====== */

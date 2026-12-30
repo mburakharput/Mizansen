@@ -114,12 +114,11 @@ def main():
         sb_layout.insertWidget(target_idx, qbtn)
     orig_set_active = window.set_active_nav
     def _clean_set_active(key):
+        if hasattr(window, 'source_combo'):
+            window.source_combo.hidePopup()
+        if hasattr(window, 'type_combo'):
+            window.type_combo.hidePopup()
         orig_set_active(key)
-        is_quick = (key == 'HizliTasnif')
-        for attr in ('search', 'source_combo', 'type_combo', 'add_button', 'scan_button', 'stop_button', 'smart_review_button'):
-            widget = getattr(window, attr, None)
-            if widget is not None:
-                widget.setVisible(not is_quick)
     window.set_active_nav = _clean_set_active
     from .update_ui import install_qt
     from .update_config import CONFIG
