@@ -170,10 +170,15 @@ QFrame#QuickDropZone[hovering="true"] {{
     background: {accent_soft};
     border: 2px dashed {accent};
 }}
-QFrame#QuickPreviewCard {{
+QFrame#QuickPreviewCard, QFrame#TabContentCard {{
     background: {surface};
     border: 1px solid {border};
     border-radius: 14px;
+}}
+QFrame#TabContentCard QScrollArea,
+QFrame#TabContentCard QScrollArea > QWidget > QWidget {{
+    background: transparent;
+    border: none;
 }}
 
 /* ====== Buttons ====== */

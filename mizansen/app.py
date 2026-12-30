@@ -138,17 +138,32 @@ def main():
             media_tabs.currentChanged.connect(_on_media_tab)
     # Merge "Yıl Albümleri" and "Etkinlikler" into a single sidebar item with tabs inside the page.
     if 'Yillar' in window.nav_buttons and 'Etkinlikler' in window.nav_buttons:
-        from PySide6.QtWidgets import QTabBar
+        from PySide6.QtWidgets import QTabBar, QFrame, QVBoxLayout
         window.nav_buttons['Yillar'].setText('Albümler')
         window.nav_buttons['Etkinlikler'].setVisible(False)
         album_widget = window.pages.widget(getattr(window, 'album_page_index', -1))
         if album_widget is not None and album_widget.layout() is not None:
+            orig_layout = album_widget.layout()
+            card = QFrame(album_widget)
+            card.setObjectName('TabContentCard')
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(18, 16, 18, 16)
+            card_layout.setSpacing(10)
+            while orig_layout.count():
+                item = orig_layout.takeAt(0)
+                if item.widget() is not None:
+                    card_layout.addWidget(item.widget())
+                elif item.layout() is not None:
+                    card_layout.addLayout(item.layout())
             album_tabs = QTabBar(album_widget)
             album_tabs.addTab('📅  Yıllar')
             album_tabs.addTab('🗂️  Etkinlikler')
             album_tabs.setExpanding(False)
             album_tabs.setDrawBase(False)
-            album_widget.layout().insertWidget(0, album_tabs)
+            orig_layout.setContentsMargins(0, 0, 0, 0)
+            orig_layout.setSpacing(6)
+            orig_layout.addWidget(album_tabs)
+            orig_layout.addWidget(card, 1)
             window._album_tabs = album_tabs
             def _on_album_tab(idx):
                 if getattr(window, '_syncing_album_tab', False):
