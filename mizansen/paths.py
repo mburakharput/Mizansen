@@ -12,6 +12,8 @@ def get_base_dir():
     if not getattr(sys, 'frozen', False):
         return Path(__file__).resolve().parent.parent
     exe_dir = Path(sys.executable).resolve().parent
+    if (exe_dir / 'portable.flag').is_file():
+        return exe_dir / 'data'
     if (exe_dir / 'fotoarsiv.db').is_file():
         return exe_dir
     for candidate in (exe_dir, exe_dir.parent, exe_dir.parent.parent):
