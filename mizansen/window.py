@@ -1074,12 +1074,13 @@ class MizansenWindow(QMainWindow):
         center = getattr(self, '_analysis_center', None)
         if center is None:
             center = AnalysisCenter(self, archive_id=self.source_combo.currentData())
+            center.setWindowFlags(Qt.WindowType.Widget)
             self._analysis_center = center
+            self._analysis_center_index = self.pages.addWidget(center)
         else:
             center.archive_id = self.source_combo.currentData()
-        center.show()
-        center.raise_()
-        center.activateWindow()
+        self.pages.setCurrentIndex(self._analysis_center_index)
+        self.set_active_nav('')
 
     def _gallery_shell_navigate(self, key):
         if not hasattr(self, 'pages'):
