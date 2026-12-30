@@ -75,8 +75,9 @@ class ContentPage(QWidget):
         layout.addWidget(self.summary)
         splitter=QSplitter(Qt.Orientation.Horizontal)
         self.groups=QListWidget()
-        self.groups.setMinimumWidth(210)
+        self.groups.setMinimumWidth(235)
         self.groups.setMaximumWidth(300)
+        self.groups.setSpacing(2)
         self.groups.currentItemChanged.connect(self.choose_group)
         splitter.addWidget(self.groups)
         right=QWidget()
@@ -231,9 +232,16 @@ class ContentPage(QWidget):
         self.group_cache=build_group_cache(self.items,engine.GROUPS,engine.group_members)
         self.review_search_index={code:build_review_search_index(rows)
                                   for code,rows in self.group_cache.items()}
+        icons={
+            'self':'👤', 'spouse':'💑', 'couple':'💞', 'family':'👨‍👩‍👧',
+            'friends':'👥', 'people':'🧍', 'family_friends':'🤝', 'other_people':'🙂',
+            'screenshots':'📱', 'documents':'📄', 'memes':'💬', 'nature':'🌄',
+            'animals':'🐾', 'food':'🍽️', 'objects':'📦', 'review':'🔍',
+        }
         for code,name in engine.GROUPS.items():
             members=cached_group_members(self.group_cache,code)
-            item=QListWidgetItem(f'{name}   ·   {len(members)}')
+            icon_txt=icons.get(code,'📁')
+            item=QListWidgetItem(f'{icon_txt}  {name}  ({len(members)})')
             item.setData(Qt.ItemDataRole.UserRole,code)
             cover=next((r.get('thumbnail') for r in members if r.get('thumbnail')),None)
             if cover:
