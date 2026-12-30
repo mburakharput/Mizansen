@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QStackedWidget,
     QTableWidget,
@@ -186,7 +187,8 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.setObjectName('QuickDropZone')
-        self.setMinimumHeight(115)
+        self.setMinimumHeight(86)
+        self.setMaximumHeight(105)
         self._set_hover(False)
         lay = QVBoxLayout(self)
         lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -384,14 +386,19 @@ class QuickSortPage(QWidget):
         p_lay.setContentsMargins(10, 10, 10, 10)
         self.preview_image = QLabel('Önizlemek için bir fotoğrafa tıklayın')
         self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_image.setMinimumSize(280, 220)
+        self.preview_image.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.preview_image.setMinimumSize(240, 140)
         self.preview_image.setWordWrap(True)
+        self.preview_image.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.preview_image.setToolTip('Tam boyutta görüntülemek için çift tıklayın')
+        self.preview_image.mouseDoubleClickEvent = lambda _e: self._open_lightbox()
         self.preview_caption = QLabel('')
         self.preview_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_caption.setWordWrap(True)
-        self.preview_caption.setStyleSheet('font-size: 12px; opacity: 0.85;')
+        self.preview_caption.setMaximumHeight(42)
+        self.preview_caption.setStyleSheet('font-size: 8.5pt;')
         p_lay.addWidget(self.preview_image, 1)
-        p_lay.addWidget(self.preview_caption)
+        p_lay.addWidget(self.preview_caption, 0)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.preview_stack)
@@ -639,6 +646,7 @@ class QuickSortPage(QWidget):
 
     def _clear_preview(self, message='Önizlemek için bir fotoğrafa tıklayın'):
         self._preview_path = None
+        self._current_pixmap = None
         self.preview_image.clear()
         self.preview_image.setText(message)
         self.preview_caption.setText('')
@@ -667,15 +675,39 @@ class QuickSortPage(QWidget):
             self.preview_image.setText(f'Önizleme yüklenemedi:\n{src.name}')
             return
         pix = QPixmap.fromImage(image)
-        target_size = self.preview_image.size()
+        self._current_pixmap = pix
+        self._update_preview_pixmap()
+
+    def _update_preview_pixmap(self):
+        pix = getattr(self, '_current_pixmap', None)
+        if pix is None or pix.isNull():
+            return
+        rect = self.preview_image.contentsRect()
+        w = max(80, rect.width() - 4)
+        h = max(80, rect.height() - 4)
         self.preview_image.setPixmap(
-            pix.scaled(
-                max(260, target_size.width() - 8),
-                max(200, target_size.height() - 8),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
+            pix.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
         )
+
+    def _open_lightbox(self):
+        pix = getattr(self, '_current_pixmap', None)
+        if pix is None or pix.isNull():
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self._preview_path.name if self._preview_path else 'Önizleme')
+        dlg.resize(960, 720)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(10, 10, 10, 10)
+        lbl = QLabel()
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        lbl.setPixmap(pix.scaled(920, 680, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        lay.addWidget(lbl, 1)
+        dlg.exec()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_preview_pixmap()
 
     def _on_tree_selection_changed(self, current, _previous):
         if current is None:
