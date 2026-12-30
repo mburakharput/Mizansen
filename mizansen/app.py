@@ -134,6 +134,26 @@ def main():
                 window.navigate('Videolar' if idx == 1 else 'Fotograflar')
                 window.set_active_nav('Fotograflar')
             media_tabs.currentChanged.connect(_on_media_tab)
+    # Merge "Yıl Albümleri" and "Etkinlikler" into a single sidebar item with tabs inside the page.
+    if 'Yillar' in window.nav_buttons and 'Etkinlikler' in window.nav_buttons:
+        from PySide6.QtWidgets import QTabBar
+        window.nav_buttons['Yillar'].setText('Albümler')
+        window.nav_buttons['Etkinlikler'].setVisible(False)
+        album_widget = window.pages.widget(getattr(window, 'album_page_index', -1))
+        if album_widget is not None and album_widget.layout() is not None:
+            album_tabs = QTabBar(album_widget)
+            album_tabs.addTab('📅  Yıllar')
+            album_tabs.addTab('🗂️  Etkinlikler')
+            album_tabs.setExpanding(False)
+            album_tabs.setDrawBase(False)
+            album_widget.layout().insertWidget(0, album_tabs)
+            window._album_tabs = album_tabs
+            def _on_album_tab(idx):
+                if getattr(window, '_syncing_album_tab', False):
+                    return
+                window.navigate('Etkinlikler' if idx == 1 else 'Yillar')
+                window.set_active_nav('Yillar')
+            album_tabs.currentChanged.connect(_on_album_tab)
     orig_set_active = window.set_active_nav
     def _clean_set_active(key):
         if hasattr(window, 'source_combo'):
@@ -147,6 +167,14 @@ def main():
             finally:
                 window._syncing_media_tab = False
             orig_set_active('Fotograflar')
+            return
+        if hasattr(window, '_album_tabs') and key in ('Yillar', 'Etkinlikler'):
+            window._syncing_album_tab = True
+            try:
+                window._album_tabs.setCurrentIndex(1 if key == 'Etkinlikler' else 0)
+            finally:
+                window._syncing_album_tab = False
+            orig_set_active('Yillar')
             return
         orig_set_active(key)
     window.set_active_nav = _clean_set_active
