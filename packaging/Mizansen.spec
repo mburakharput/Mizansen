@@ -8,8 +8,9 @@ block_cipher = None
 datas = [
     (str(ROOT / 'mizansen/assets'), 'mizansen/assets'),
     (str(ROOT / 'models'), 'models'),
-    (str(ROOT / 'tools'), 'tools'),
 ]
+if (ROOT / 'tools').is_dir():
+    datas.append((str(ROOT / 'tools'), 'tools'))
 
 hiddenimports = [
     'PySide6.QtMultimedia',
