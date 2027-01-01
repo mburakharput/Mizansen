@@ -133,6 +133,11 @@ class ToastManager(QObject):
     def show(self, message, kind='info', title='', duration_ms=None):
         if not message:
             return
+        if self.window.thread() is not None and self.thread() is not None:
+            from PySide6.QtCore import QThread
+            if QThread.currentThread() != self.window.thread():
+                QTimer.singleShot(0, self.window, lambda: self.show(message, kind=kind, title=title, duration_ms=duration_ms))
+                return
         if duration_ms is None:
             duration_ms = 6000 if kind == 'error' else 4200
         dark = bool(self.window.property('mizansenDark'))

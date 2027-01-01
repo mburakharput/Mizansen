@@ -118,17 +118,32 @@ def main():
         sb_layout.insertWidget(target_idx, qbtn)
     # Merge "Tüm Fotoğraflar" and "Videolar" into a single sidebar item with tabs inside the page.
     if 'Fotograflar' in window.nav_buttons and 'Videolar' in window.nav_buttons:
-        from PySide6.QtWidgets import QTabBar
+        from PySide6.QtWidgets import QTabBar, QFrame, QVBoxLayout
         window.nav_buttons['Fotograflar'].setText('Medya Galerisi')
         window.nav_buttons['Videolar'].setVisible(False)
         gallery_widget = window.pages.widget(1)
         if gallery_widget is not None and gallery_widget.layout() is not None:
+            orig_g_layout = gallery_widget.layout()
+            g_card = QFrame(gallery_widget)
+            g_card.setObjectName('TabContentCard')
+            g_card_layout = QVBoxLayout(g_card)
+            g_card_layout.setContentsMargins(14, 12, 14, 12)
+            g_card_layout.setSpacing(8)
+            while orig_g_layout.count():
+                item = orig_g_layout.takeAt(0)
+                if item.widget() is not None:
+                    g_card_layout.addWidget(item.widget())
+                elif item.layout() is not None:
+                    g_card_layout.addLayout(item.layout())
             media_tabs = QTabBar(gallery_widget)
             media_tabs.addTab('📷  Fotoğraflar')
             media_tabs.addTab('🎬  Videolar')
             media_tabs.setExpanding(False)
             media_tabs.setDrawBase(False)
-            gallery_widget.layout().insertWidget(0, media_tabs)
+            orig_g_layout.setContentsMargins(0, 0, 0, 0)
+            orig_g_layout.setSpacing(6)
+            orig_g_layout.addWidget(media_tabs)
+            orig_g_layout.addWidget(g_card, 1)
             window._media_tabs = media_tabs
             def _on_media_tab(idx):
                 if getattr(window, '_syncing_media_tab', False):
