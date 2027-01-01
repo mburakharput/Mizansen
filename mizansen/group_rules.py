@@ -1,5 +1,6 @@
-"""Persistent user-configurable sub-group hierarchy for Akıllı Gruplar."""
+"""Persistent user-configurable sub-group hierarchy and custom groups for Akıllı Gruplar."""
 import json
+import re
 from pathlib import Path
 
 from .paths import BASE
@@ -11,30 +12,54 @@ DEFAULT_HIERARCHY = {
 }
 
 
-def load_hierarchy(path=None):
+def _load_raw(path=None):
     target = Path(path or HIERARCHY_FILE)
     if not target.exists():
-        return {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}
+        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
     try:
         raw = json.loads(target.read_text(encoding='utf-8'))
         if not isinstance(raw, dict):
-            return {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}
+            return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
+        # Support both new wrapper format and legacy flat dict format
+        if 'hierarchy' in raw and isinstance(raw['hierarchy'], dict):
+            h_raw = raw['hierarchy']
+            custom = raw.get('custom_groups') if isinstance(raw.get('custom_groups'), dict) else {}
+        else:
+            h_raw = raw
+            custom = {}
         cleaned = {}
-        for parent, children in raw.items():
+        for parent, children in h_raw.items():
             if isinstance(parent, str) and isinstance(children, list):
                 cleaned[parent] = [c for c in dict.fromkeys(children) if isinstance(c, str) and c != parent]
-        return cleaned
+        return {
+            'hierarchy': cleaned,
+            'custom_groups': {str(k): str(v) for k, v in custom.items() if str(k).startswith('custom_')},
+        }
     except (OSError, ValueError):
-        return {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}
+        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
 
 
-def save_hierarchy(data, path=None):
+def _save_raw(state, path=None):
     target = Path(path or HIERARCHY_FILE)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        target.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding='utf-8')
     except OSError:
         pass
+
+
+def load_hierarchy(path=None):
+    return _load_raw(path)['hierarchy']
+
+
+def load_custom_groups(path=None):
+    return _load_raw(path)['custom_groups']
+
+
+def save_hierarchy(data, path=None):
+    state = _load_raw(path)
+    state['hierarchy'] = data
+    _save_raw(state, path=path)
 
 
 def expand_group_codes(code, hierarchy):
@@ -61,11 +86,10 @@ def parent_of(child_code, hierarchy):
 
 def set_parent_group(child_code, new_parent, path=None, hierarchy=None):
     """Assign child_code under new_parent (or None to detach), preventing cycles."""
-    data = dict(hierarchy if hierarchy is not None else load_hierarchy(path))
-    # Prevent cycles: new_parent cannot be inside child_code's subtree
+    state = _load_raw(path)
+    data = {k: list(v) for k, v in (hierarchy if hierarchy is not None else state['hierarchy']).items()}
     if new_parent is not None and (new_parent == child_code or new_parent in expand_group_codes(child_code, data)):
         return data, False
-    # Remove child_code from any previous parent
     for parent in list(data.keys()):
         if child_code in data[parent]:
             data[parent] = [c for c in data[parent] if c != child_code]
@@ -75,8 +99,48 @@ def set_parent_group(child_code, new_parent, path=None, hierarchy=None):
         children = data.setdefault(new_parent, [])
         if child_code not in children:
             children.append(child_code)
-    save_hierarchy(data, path=path)
+    state['hierarchy'] = data
+    _save_raw(state, path=path)
     return data, True
+
+
+def add_custom_group(name, parent_code=None, path=None):
+    """Create a persistent custom group (optionally nested under parent_code)."""
+    clean = str(name or '').strip()
+    if not clean:
+        return None, None
+    state = _load_raw(path)
+    slug = re.sub(r'[^a-z0-9]+', '_', clean.lower()).strip('_') or 'grup'
+    code = f'custom_{slug}'
+    idx = 2
+    while code in state['custom_groups']:
+        code = f'custom_{slug}_{idx}'
+        idx += 1
+    state['custom_groups'][code] = clean
+    if parent_code:
+        children = state['hierarchy'].setdefault(parent_code, [])
+        if code not in children:
+            children.append(code)
+    _save_raw(state, path=path)
+    return code, clean
+
+
+def delete_custom_group(code, path=None):
+    """Remove a custom group and detach it from any parent/children."""
+    if not str(code).startswith('custom_'):
+        return False
+    state = _load_raw(path)
+    if code not in state['custom_groups']:
+        return False
+    state['custom_groups'].pop(code, None)
+    state['hierarchy'].pop(code, None)
+    for parent in list(state['hierarchy'].keys()):
+        if code in state['hierarchy'][parent]:
+            state['hierarchy'][parent] = [c for c in state['hierarchy'][parent] if c != code]
+            if not state['hierarchy'][parent]:
+                state['hierarchy'].pop(parent, None)
+    _save_raw(state, path=path)
+    return True
 
 
 def rollup_members(group_cache, code, hierarchy):

@@ -219,8 +219,9 @@ class ContentPage(QWidget):
 
     def failed(self,message):
         self.reload()
-        self.status.setText('İşlem tamamlanamadı: '+message)
-        QMessageBox.warning(self,'Akıllı gruplar',message)
+        self.status.setText('')
+        from .toast import show_toast
+        show_toast(self.owner, 'İşlem tamamlanamadı: '+message, kind='error', title='Akıllı Gruplar')
 
     def stop_job(self):
         if self.worker:
@@ -238,8 +239,15 @@ class ContentPage(QWidget):
         self.group_cache=build_group_cache(self.items,engine.GROUPS,engine.group_members)
         self.review_search_index={code:build_review_search_index(rows)
                                   for code,rows in self.group_cache.items()}
-        from .group_rules import load_hierarchy, parent_of, rollup_members
+        from .group_rules import load_custom_groups, load_hierarchy, parent_of, rollup_members
         self._group_hierarchy=load_hierarchy()
+        custom_groups=load_custom_groups()
+        # Sync custom groups into engine.GROUPS so every dropdown/handler sees them
+        for c_code in list(engine.GROUPS.keys()):
+            if c_code.startswith('custom_') and c_code not in custom_groups:
+                engine.GROUPS.pop(c_code,None)
+        for c_code,c_name in custom_groups.items():
+            engine.GROUPS[c_code]=c_name
         hierarchy=self._group_hierarchy
         icons={
             'people':'🧍',
@@ -250,7 +258,7 @@ class ContentPage(QWidget):
             'animals':'🐾', 'food':'🍽️', 'objects':'📦', 'review':'🔍',
         }
         sub_people={'self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people'}
-        # Build display order so custom children appear directly under their assigned parent.
+        # Build display order so children nest under parents and detached groups move cleanly away.
         all_codes=list(engine.GROUPS.keys())
         assigned_children={c for chs in hierarchy.values() for c in chs if c in engine.GROUPS}
         ordered_entries=[]
@@ -263,15 +271,19 @@ class ContentPage(QWidget):
             for ch in hierarchy.get(code,[]):
                 if ch in engine.GROUPS:
                     _append(ch,depth+1)
-        for code in all_codes:
-            if code not in assigned_children:
-                _append(code,0)
+        # Emit top-level non-person & person roots with children first, then detached custom/unparented groups.
+        roots=[c for c in all_codes if c not in assigned_children]
+        primary_roots=[c for c in roots if c in ('people','self','spouse','couple','family','friends','mixed','other_people')]
+        detached_people=[c for c in roots if c in ('mother','father','child','sibling','relative')]
+        other_roots=[c for c in roots if c not in primary_roots and c not in detached_people]
+        for code in primary_roots + detached_people + other_roots:
+            _append(code,0)
         for code in all_codes:
             _append(code,0)
         for code,depth in ordered_entries:
             name=engine.GROUPS[code]
             members=rollup_members(self.group_cache,code,hierarchy)
-            icon_txt=icons.get(code,'📁')
+            icon_txt=icons.get(code,'🏷️' if code.startswith('custom_') else '📁')
             if code=='people':
                 caret='▾ ' if self._people_expanded else '▸ '
                 item=QListWidgetItem(f'{caret}{icon_txt}  {name}  ({len(members)})')
@@ -287,7 +299,7 @@ class ContentPage(QWidget):
                 item.setIcon(QIcon(cover))
             self.groups.addItem(item)
             owner_parent=parent_of(code,hierarchy)
-            if code in sub_people or owner_parent in sub_people:
+            if code in sub_people or owner_parent in sub_people or (code in detached_people):
                 item.setHidden(not self._people_expanded)
             if code==self.group:
                 self.groups.setCurrentItem(item)
@@ -300,26 +312,60 @@ class ContentPage(QWidget):
         if item is None:
             return
         code=item.data(Qt.ItemDataRole.UserRole)
-        if not code or code=='people':
+        if not code:
             return
         from PySide6.QtWidgets import QMenu
-        from .group_rules import load_hierarchy, parent_of, set_parent_group
-        from .toast import show_toast
+        from .group_rules import load_hierarchy, parent_of
         hierarchy=load_hierarchy()
         menu=QMenu(self.groups)
-        sub=menu.addMenu('Alt grup olarak ekle')
-        parent_candidates=['family','friends','mixed','people','self','spouse','other_people']
-        for target in parent_candidates:
-            if target==code or target not in engine.GROUPS:
-                continue
-            action=sub.addAction(engine.GROUPS[target])
-            action.triggered.connect(lambda _checked=False,c=code,t=target: self._assign_subgroup(c,t))
-        current_parent=parent_of(code,hierarchy)
-        if current_parent is not None:
-            menu.addSeparator()
-            detach=menu.addAction(f"'{engine.GROUPS.get(current_parent,current_parent)}' altından çıkar")
-            detach.triggered.connect(lambda _checked=False,c=code: self._assign_subgroup(c,None))
+        add_new=menu.addAction(f"➕ '{engine.GROUPS.get(code,code)}' altına yeni grup ekle…")
+        add_new.triggered.connect(lambda _checked=False,p=code: self._create_custom_subgroup(p))
+        if code!='people':
+            sub=menu.addMenu('Alt grup olarak taşı')
+            parent_candidates=['family','friends','mixed','people','self','spouse','other_people']
+            for target in parent_candidates:
+                if target==code or target not in engine.GROUPS:
+                    continue
+                action=sub.addAction(engine.GROUPS[target])
+                action.triggered.connect(lambda _checked=False,c=code,t=target: self._assign_subgroup(c,t))
+            current_parent=parent_of(code,hierarchy)
+            if current_parent is not None:
+                menu.addSeparator()
+                detach=menu.addAction(f"'{engine.GROUPS.get(current_parent,current_parent)}' altından çıkar")
+                detach.triggered.connect(lambda _checked=False,c=code: self._assign_subgroup(c,None))
+            if str(code).startswith('custom_'):
+                menu.addSeparator()
+                rm=menu.addAction('🗑️ Özel grubu sil')
+                rm.triggered.connect(lambda _checked=False,c=code: self._delete_custom_subgroup(c))
         menu.exec(self.groups.viewport().mapToGlobal(pos))
+
+    def _create_custom_subgroup(self,parent_code):
+        from PySide6.QtWidgets import QInputDialog
+        from .group_rules import add_custom_group
+        from .toast import show_toast
+        name,ok=QInputDialog.getText(
+            self,
+            'Yeni Grup Ekle',
+            f"'{engine.GROUPS.get(parent_code,parent_code)}' altına eklenecek grup adı:",
+        )
+        if not ok or not name.strip():
+            return
+        code,clean=add_custom_group(name,parent_code=parent_code)
+        if code:
+            if parent_code in ('people','family','friends','mixed','self','spouse','other_people'):
+                self._people_expanded=True
+            show_toast(self.owner,f"'{clean}' → '{engine.GROUPS.get(parent_code,parent_code)}' altına eklendi.",kind='success',title='Yeni Grup')
+            self.reload()
+
+    def _delete_custom_subgroup(self,code):
+        from .group_rules import delete_custom_group
+        from .toast import show_toast
+        label=engine.GROUPS.get(code,code)
+        if delete_custom_group(code):
+            if self.group==code:
+                self.group='review'
+            show_toast(self.owner,f"'{label}' grubu silindi.",kind='info',title='Grup Silindi')
+            self.reload()
 
     def _assign_subgroup(self,child_code,new_parent):
         from .group_rules import set_parent_group

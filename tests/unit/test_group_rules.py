@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 
 from mizansen.group_rules import (
+    add_custom_group,
+    delete_custom_group,
     expand_group_codes,
+    load_custom_groups,
     load_hierarchy,
     parent_of,
     rollup_members,
@@ -45,6 +48,18 @@ class GroupRulesTests(unittest.TestCase):
             h, ok = set_parent_group('friends', None, path=p, hierarchy=h)
             self.assertTrue(ok)
             self.assertIsNone(parent_of('friends', load_hierarchy(p)))
+
+    def test_custom_group_create_and_delete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'h.json'
+            code, label = add_custom_group('Kuzenler', parent_code='family', path=p)
+            self.assertEqual(code, 'custom_kuzenler')
+            self.assertEqual(label, 'Kuzenler')
+            self.assertEqual(load_custom_groups(p)[code], 'Kuzenler')
+            self.assertEqual(parent_of(code, load_hierarchy(p)), 'family')
+            self.assertTrue(delete_custom_group(code, path=p))
+            self.assertNotIn(code, load_custom_groups(p))
+            self.assertIsNone(parent_of(code, load_hierarchy(p)))
 
 
 if __name__ == '__main__':

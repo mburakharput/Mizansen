@@ -135,9 +135,9 @@ class ToastManager(QObject):
     def show(self, message, kind='info', title='', duration_ms=None):
         if not message:
             return
-        if self.window.thread() is not None and self.thread() is not None:
+        if QObject.thread(self.window) is not None and QObject.thread(self) is not None:
             from PySide6.QtCore import QThread
-            if QThread.currentThread() != self.window.thread():
+            if QThread.currentThread() != QObject.thread(self.window):
                 QTimer.singleShot(0, self.window, lambda: self.show(message, kind=kind, title=title, duration_ms=duration_ms))
                 return
         if duration_ms is None:

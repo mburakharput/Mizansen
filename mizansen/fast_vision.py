@@ -43,8 +43,10 @@ class FastClassifier:
         options.inter_op_num_threads=1
         options.graph_optimization_level=ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         tokenizer=Tokenizer.from_file(str(root/'tokenizer.json'))
-        tokenizer.enable_truncation(max_length=77)
-        tokenizer.enable_padding(length=77,pad_id=49407,pad_token='<|endoftext|>')
+        if hasattr(tokenizer,'enable_truncation'):
+            tokenizer.enable_truncation(max_length=77)
+        if hasattr(tokenizer,'enable_padding'):
+            tokenizer.enable_padding(length=77,pad_id=49407,pad_token='<|endoftext|>')
         texts=[text for prompts in PROMPTS.values() for text in prompts]
         self.tokenizer=tokenizer
         ids=np.array([r.ids for r in tokenizer.encode_batch(texts)],dtype=np.int64)
