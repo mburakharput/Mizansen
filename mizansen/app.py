@@ -134,7 +134,7 @@ def main():
                 if getattr(window, '_syncing_media_tab', False):
                     return
                 window.navigate('Videolar' if idx == 1 else 'Fotograflar')
-                window.set_active_nav('Fotograflar')
+                orig_set_active('Fotograflar')
             media_tabs.currentChanged.connect(_on_media_tab)
     # Merge "Yıl Albümleri" and "Etkinlikler" into a single sidebar item with tabs inside the page.
     if 'Yillar' in window.nav_buttons and 'Etkinlikler' in window.nav_buttons:
@@ -169,7 +169,7 @@ def main():
                 if getattr(window, '_syncing_album_tab', False):
                     return
                 window.navigate('Etkinlikler' if idx == 1 else 'Yillar')
-                window.set_active_nav('Yillar')
+                orig_set_active('Yillar')
             album_tabs.currentChanged.connect(_on_album_tab)
     orig_set_active = window.set_active_nav
     def _clean_set_active(key):

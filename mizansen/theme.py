@@ -175,6 +175,7 @@ QFrame#QuickPreviewCard, QFrame#TabContentCard {{
     border: 1px solid {border};
     border-radius: 14px;
 }}
+QFrame#TabContentCard > QWidget,
 QFrame#TabContentCard QScrollArea,
 QFrame#TabContentCard QScrollArea > QWidget > QWidget {{
     background: transparent;
