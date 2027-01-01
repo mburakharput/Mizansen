@@ -79,6 +79,10 @@ class ContentPage(QWidget):
         self.groups.setMaximumWidth(300)
         self.groups.setSpacing(2)
         self._people_expanded=False
+        self._group_hierarchy=None
+        self.groups.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.groups.customContextMenuRequested.connect(self._show_group_context_menu)
+        self.groups.setToolTip('Bir grubu başka bir grubun altına eklemek için sağ tıklayın.')
         self.groups.currentItemChanged.connect(self.choose_group)
         self.groups.itemClicked.connect(self._on_group_item_clicked)
         splitter.addWidget(self.groups)
@@ -234,6 +238,9 @@ class ContentPage(QWidget):
         self.group_cache=build_group_cache(self.items,engine.GROUPS,engine.group_members)
         self.review_search_index={code:build_review_search_index(rows)
                                   for code,rows in self.group_cache.items()}
+        from .group_rules import load_hierarchy, parent_of, rollup_members
+        self._group_hierarchy=load_hierarchy()
+        hierarchy=self._group_hierarchy
         icons={
             'people':'🧍',
             'self':'👤', 'spouse':'💑', 'couple':'💞',
@@ -243,12 +250,34 @@ class ContentPage(QWidget):
             'animals':'🐾', 'food':'🍽️', 'objects':'📦', 'review':'🔍',
         }
         sub_people={'self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people'}
-        for code,name in engine.GROUPS.items():
-            members=cached_group_members(self.group_cache,code)
+        # Build display order so custom children appear directly under their assigned parent.
+        all_codes=list(engine.GROUPS.keys())
+        assigned_children={c for chs in hierarchy.values() for c in chs if c in engine.GROUPS}
+        ordered_entries=[]
+        emitted=set()
+        def _append(code,depth):
+            if code in emitted or code not in engine.GROUPS:
+                return
+            emitted.add(code)
+            ordered_entries.append((code,depth))
+            for ch in hierarchy.get(code,[]):
+                if ch in engine.GROUPS:
+                    _append(ch,depth+1)
+        for code in all_codes:
+            if code not in assigned_children:
+                _append(code,0)
+        for code in all_codes:
+            _append(code,0)
+        for code,depth in ordered_entries:
+            name=engine.GROUPS[code]
+            members=rollup_members(self.group_cache,code,hierarchy)
             icon_txt=icons.get(code,'📁')
             if code=='people':
                 caret='▾ ' if self._people_expanded else '▸ '
                 item=QListWidgetItem(f'{caret}{icon_txt}  {name}  ({len(members)})')
+            elif depth>0:
+                indent='   '*(depth+1)+'↳ '
+                item=QListWidgetItem(f'{indent}{icon_txt}  {name}  ({len(members)})')
             else:
                 prefix='   ↳ ' if code in sub_people else ''
                 item=QListWidgetItem(f'{prefix}{icon_txt}  {name}  ({len(members)})')
@@ -257,7 +286,8 @@ class ContentPage(QWidget):
             if cover:
                 item.setIcon(QIcon(cover))
             self.groups.addItem(item)
-            if code in sub_people:
+            owner_parent=parent_of(code,hierarchy)
+            if code in sub_people or owner_parent in sub_people:
                 item.setHidden(not self._people_expanded)
             if code==self.group:
                 self.groups.setCurrentItem(item)
@@ -265,10 +295,52 @@ class ContentPage(QWidget):
         self.summary.setText(f'{active} analiz edilmiş fotoğraf · {pending} sonucu kontrol edilecek çöp işlemi. Aynı fotoğraf birden fazla etikette görünebilir.')
         self.show_members()
 
+    def _show_group_context_menu(self,pos):
+        item=self.groups.itemAt(pos)
+        if item is None:
+            return
+        code=item.data(Qt.ItemDataRole.UserRole)
+        if not code or code=='people':
+            return
+        from PySide6.QtWidgets import QMenu
+        from .group_rules import load_hierarchy, parent_of, set_parent_group
+        from .toast import show_toast
+        hierarchy=load_hierarchy()
+        menu=QMenu(self.groups)
+        sub=menu.addMenu('Alt grup olarak ekle')
+        parent_candidates=['family','friends','mixed','people','self','spouse','other_people']
+        for target in parent_candidates:
+            if target==code or target not in engine.GROUPS:
+                continue
+            action=sub.addAction(engine.GROUPS[target])
+            action.triggered.connect(lambda _checked=False,c=code,t=target: self._assign_subgroup(c,t))
+        current_parent=parent_of(code,hierarchy)
+        if current_parent is not None:
+            menu.addSeparator()
+            detach=menu.addAction(f"'{engine.GROUPS.get(current_parent,current_parent)}' altından çıkar")
+            detach.triggered.connect(lambda _checked=False,c=code: self._assign_subgroup(c,None))
+        menu.exec(self.groups.viewport().mapToGlobal(pos))
+
+    def _assign_subgroup(self,child_code,new_parent):
+        from .group_rules import set_parent_group
+        from .toast import show_toast
+        _,ok=set_parent_group(child_code,new_parent,hierarchy=self._group_hierarchy)
+        if not ok:
+            show_toast(self.owner,'Bu taşıma döngü oluşturacağı için engellendi.',kind='warning',title='Grup Düzeni')
+            return
+        if new_parent is None:
+            msg=f"'{engine.GROUPS.get(child_code,child_code)}' alt gruptan çıkarıldı."
+        else:
+            msg=f"'{engine.GROUPS.get(child_code,child_code)}' → '{engine.GROUPS.get(new_parent,new_parent)}' altına eklendi."
+        show_toast(self.owner,msg,kind='success',title='Grup Düzeni')
+        self.reload()
+
     def _on_group_item_clicked(self,item):
         if item is None:
             return
         if item.data(Qt.ItemDataRole.UserRole)=='people':
+            from .group_rules import load_hierarchy, parent_of
+            hierarchy=self._group_hierarchy or load_hierarchy()
             self._people_expanded=not self._people_expanded
             sub_people={'self','spouse','couple','mother','father','child','sibling','relative','family','friends','mixed','other_people'}
             for idx in range(self.groups.count()):
@@ -279,7 +351,7 @@ class ContentPage(QWidget):
                     if txt.startswith(('▾ ','▸ ')):
                         txt=txt[2:]
                     row.setText(('▾ ' if self._people_expanded else '▸ ')+txt)
-                elif code in sub_people:
+                elif code in sub_people or parent_of(code,hierarchy) in sub_people:
                     row.setHidden(not self._people_expanded)
 
     def choose_group(self,current,previous=None):
