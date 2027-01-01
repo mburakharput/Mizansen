@@ -187,17 +187,17 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.setObjectName('QuickDropZone')
-        self.setMinimumHeight(86)
-        self.setMaximumHeight(105)
+        self.setMinimumHeight(88)
         self._set_hover(False)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 12, 18, 12)
+        lay.setSpacing(4)
         lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title = QLabel('Fotoğrafları veya klasörü buraya sürükleyip bırak')
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet('font-size: 16px; font-weight: 600;')
+        title.setStyleSheet('font-size: 15px; font-weight: 600;')
         sub = QLabel(
-            'Yer–Zaman (fotoğraf + video GPS), gezi/etkinlik, kişi kümeleme, '
-            'tekrarlı silme/ayırma ve bulanık kare filtresi tek ekranda.'
+            'Yer–Zaman (GPS), gezi gruplama, kişi kümeleme, tekrarlı silme ve bulanık filtresi tek ekranda.'
         )
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setWordWrap(True)
