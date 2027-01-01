@@ -1,5 +1,5 @@
 """Modern bottom-right color-coded toast notification manager for Mizansen."""
-from PySide6.QtCore import QEvent, QObject, QTimer, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Qt
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -55,7 +55,9 @@ _STYLES = {
 
 class _ToastCard(QFrame):
     def __init__(self, parent, message, kind='info', title='', dark=False, duration_ms=4200, on_close=None):
-        super().__init__(parent)
+        super().__init__(parent, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._on_close = on_close
         cfg = _STYLES.get(kind, _STYLES['info'])
         bg = cfg['dark_bg'] if dark else cfg['light_bg']
@@ -64,7 +66,6 @@ class _ToastCard(QFrame):
         accent = cfg['accent']
 
         self.setObjectName('MizansenToast')
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(
             f'QFrame#MizansenToast {{ background: {bg}; border: 1px solid {border}; '
             f'border-left: 5px solid {accent}; border-radius: 10px; }}'
@@ -170,13 +171,14 @@ class ToastManager(QObject):
         if hasattr(self.window, 'statusBar') and self.window.statusBar() is not None:
             if self.window.statusBar().isVisible():
                 status_h = self.window.statusBar().height()
-        y = self.window.height() - status_h - 16
+        base_bottom = self.window.mapToGlobal(QPoint(self.window.width(), self.window.height() - status_h))
+        y = base_bottom.y() - 14
         for card in reversed(self._cards):
             if card.layout() is not None:
                 card.layout().activate()
             h = max(56, card.heightForWidth(card.width()) if card.hasHeightForWidth() else 0, card.sizeHint().height())
             card.resize(card.width(), h)
-            x = self.window.width() - card.width() - margin_x
+            x = base_bottom.x() - card.width() - margin_x
             y -= h
             card.move(max(12, x), max(12, y))
             card.raise_()

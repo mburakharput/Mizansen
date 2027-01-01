@@ -38,15 +38,17 @@ def save_hierarchy(data, path=None):
 
 
 def expand_group_codes(code, hierarchy):
-    """Return set containing code and all recursive child group codes."""
-    result = {code}
-    stack = [code]
-    while stack:
-        current = stack.pop()
+    """Return ordered list containing code and all recursive child group codes."""
+    result = [code]
+    seen = {code}
+    idx = 0
+    while idx < len(result):
+        current = result[idx]
+        idx += 1
         for child in hierarchy.get(current, []):
-            if child not in result:
-                result.add(child)
-                stack.append(child)
+            if child not in seen:
+                seen.add(child)
+                result.append(child)
     return result
 
 
