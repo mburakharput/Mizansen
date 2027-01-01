@@ -64,11 +64,12 @@ class _ToastCard(QFrame):
         accent = cfg['accent']
 
         self.setObjectName('MizansenToast')
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(
             f'QFrame#MizansenToast {{ background: {bg}; border: 1px solid {border}; '
             f'border-left: 5px solid {accent}; border-radius: 10px; }}'
         )
-        self.setFixedWidth(360)
+        self.setFixedWidth(370)
 
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 10, 10, 10)
@@ -126,7 +127,7 @@ class ToastManager(QObject):
         window.installEventFilter(self)
 
     def eventFilter(self, watched, event):
-        if watched is self.window and event.type() == QEvent.Type.Resize:
+        if watched is self.window and event.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
             self._reposition()
         return False
 
@@ -169,13 +170,16 @@ class ToastManager(QObject):
         if hasattr(self.window, 'statusBar') and self.window.statusBar() is not None:
             if self.window.statusBar().isVisible():
                 status_h = self.window.statusBar().height()
-        y = self.window.height() - status_h - 14
+        y = self.window.height() - status_h - 16
         for card in reversed(self._cards):
-            card.adjustSize()
-            h = card.sizeHint().height()
+            if card.layout() is not None:
+                card.layout().activate()
+            h = max(56, card.heightForWidth(card.width()) if card.hasHeightForWidth() else 0, card.sizeHint().height())
+            card.resize(card.width(), h)
             x = self.window.width() - card.width() - margin_x
             y -= h
             card.move(max(12, x), max(12, y))
+            card.raise_()
             y -= 8
 
 

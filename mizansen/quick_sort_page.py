@@ -597,17 +597,20 @@ class QuickSortPage(QWidget):
             self.last_dest_root = None
             self.open_dest_btn.setEnabled(False)
         self.summary_label.setText('Liste temizlendi. Yeni fotoğraf veya klasör sürükleyebilirsiniz.')
+        show_toast(self.window, 'Liste temizlendi.', kind='info', title='Hızlı Tasnif')
 
     def _toggle_watch(self):
         if self.watch_timer.isActive():
             self.watch_timer.stop()
             self.watch_toggle_btn.setText('İzlemeyi Başlat')
             self.summary_label.setText('Klasör izleme durduruldu.')
+            show_toast(self.window, 'Klasör izleme durduruldu.', kind='info', title='İzlenen Klasör')
         elif self.watch_monitor is not None:
             self.watch_monitor.seed_existing()
             self.watch_timer.start()
             self.watch_toggle_btn.setText('İzlemeyi Durdur')
             self.summary_label.setText(f'Canlı izleme aktif: {self.watch_monitor.folder}')
+            show_toast(self.window, f'Canlı izleme başlatıldı:\n{self.watch_monitor.folder}', kind='success', title='İzlenen Klasör')
 
     def _poll_watch_folder(self):
         if self.watch_monitor is None or (self.worker and self.worker.isRunning()):
