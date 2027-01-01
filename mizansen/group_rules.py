@@ -15,18 +15,20 @@ DEFAULT_HIERARCHY = {
 def _load_raw(path=None):
     target = Path(path or HIERARCHY_FILE)
     if not target.exists():
-        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
+        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}, 'order': []}
     try:
         raw = json.loads(target.read_text(encoding='utf-8'))
         if not isinstance(raw, dict):
-            return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
+            return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}, 'order': []}
         # Support both new wrapper format and legacy flat dict format
         if 'hierarchy' in raw and isinstance(raw['hierarchy'], dict):
             h_raw = raw['hierarchy']
             custom = raw.get('custom_groups') if isinstance(raw.get('custom_groups'), dict) else {}
+            order = raw.get('order') if isinstance(raw.get('order'), list) else []
         else:
             h_raw = raw
             custom = {}
+            order = []
         cleaned = {}
         for parent, children in h_raw.items():
             if isinstance(parent, str) and isinstance(children, list):
@@ -34,9 +36,10 @@ def _load_raw(path=None):
         return {
             'hierarchy': cleaned,
             'custom_groups': {str(k): str(v) for k, v in custom.items() if str(k).startswith('custom_')},
+            'order': [c for c in dict.fromkeys(order) if isinstance(c, str)],
         }
     except (OSError, ValueError):
-        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}}
+        return {'hierarchy': {k: list(v) for k, v in DEFAULT_HIERARCHY.items()}, 'custom_groups': {}, 'order': []}
 
 
 def _save_raw(state, path=None):
@@ -54,6 +57,42 @@ def load_hierarchy(path=None):
 
 def load_custom_groups(path=None):
     return _load_raw(path)['custom_groups']
+
+
+def load_group_order(path=None):
+    return _load_raw(path)['order']
+
+
+def reorder_group(source_code, target_code, place_after=False, current_order=None, path=None):
+    """Move source_code before/after target_code persistently within sibling or global order."""
+    if not source_code or not target_code or source_code == target_code:
+        return False
+    state = _load_raw(path)
+    hierarchy = state['hierarchy']
+    src_parent = parent_of(source_code, hierarchy)
+    dst_parent = parent_of(target_code, hierarchy)
+
+    # Reorder directly inside the parent's children list when both share the same parent.
+    if src_parent is not None and src_parent == dst_parent:
+        siblings = [c for c in hierarchy.get(src_parent, []) if c != source_code]
+        if target_code not in siblings:
+            return False
+        idx = siblings.index(target_code) + (1 if place_after else 0)
+        siblings.insert(idx, source_code)
+        hierarchy[src_parent] = siblings
+        state['hierarchy'] = hierarchy
+        _save_raw(state, path=path)
+        return True
+
+    # Otherwise persist in the top-level display order list.
+    order = [c for c in dict.fromkeys(current_order or state['order']) if c != source_code]
+    if target_code not in order:
+        order.append(target_code)
+    idx = order.index(target_code) + (1 if place_after else 0)
+    order.insert(idx, source_code)
+    state['order'] = order
+    _save_raw(state, path=path)
+    return True
 
 
 def save_hierarchy(data, path=None):

@@ -1,7 +1,7 @@
 """Face enrollment UI; identities are always supplied by the archive owner."""
 from collections import Counter
-from PySide6.QtWidgets import QMessageBox,QInputDialog,QFileDialog
-from . import faces
+from PySide6.QtWidgets import QMessageBox,QFileDialog
+from . import faces, tr_dialogs
 
 def manage(page):
     if page.busy(): return
@@ -12,7 +12,7 @@ def manage(page):
     counts=Counter((r['person'],r['role']) for r in faces.profiles(archive))
     status='\n'.join(f"{faces.ROLES[role] if person in ('self','spouse') else person}: {count} örnek" for (person,role),count in counts.items()) or 'Henüz kişi tanıtılmadı.'
     choices=list(faces.ROLES.values())+['Kişi Örneklerini Denetle', 'Kişi Adını Değiştir', 'Kişi Kaydını Sil']
-    choice,ok=QInputDialog.getItem(page,'Kişileri tanıt',status+'\n\nHer örnekte yalnızca bir kişinin yüzü net görünmeli.\nHer kişi için farklı açılardan 3–5 örnek önerilir.\nEkleyeceğiniz kişi:',choices,0,False)
+    choice,ok=tr_dialogs.get_item(page,'Kişileri tanıt',status+'\n\nHer örnekte yalnızca bir kişinin yüzü net görünmeli.\nHer kişi için farklı açılardan 3–5 örnek önerilir.\nEkleyeceğiniz kişi:',choices,0,False)
     if not ok: return
     if choice=='Kişi Örneklerini Denetle':
         from .face_sample_audit import audit_face_samples
@@ -42,17 +42,15 @@ def manage(page):
         if not people:
             QMessageBox.information(page,'Kişi adını değiştir','Adı değiştirilebilecek aile veya arkadaş kaydı yok.')
             return
-        person,ok=QInputDialog.getItem(page,'Kişi adını değiştir',
+        person,ok=tr_dialogs.get_item(page,'Kişi adını değiştir',
                                        'Adını değiştireceğiniz kişiyi seçin:',people,0,False)
         if not ok: return
         default=person.partition(':')[2]
-        new_name,ok=QInputDialog.getText(page,'Kişi adını değiştir','Yeni kişi adı:',text=default)
+        new_name,ok=tr_dialogs.get_text(page,'Kişi adını değiştir','Yeni kişi adı:',text=default)
         if not ok: return
-        if QMessageBox.question(page,'Kişi adını değiştir',
-                'Yalnızca bu arşivdeki yüz referansı adı değiştirilecek.\\n'
-                'Onaylanmış fotoğraf grupları korunacak. Devam edilsin mi?',
-                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
+        if not tr_dialogs.ask_yes_no(page,'Kişi adını değiştir',
+                'Yalnızca bu arşivdeki yüz referansı adı değiştirilecek.\n'
+                'Onaylanmış fotoğraf grupları korunacak. Devam edilsin mi?'):
             return
         try:
             changed=faces.rename_person(archive,person,new_name)
@@ -64,15 +62,15 @@ def manage(page):
     if choice==choices[-1]:
         if not counts: return
         people=list(dict.fromkeys(r['person'] for r in faces.profiles(archive)))
-        person,ok=QInputDialog.getItem(page,'Kişi kaydını sil','Silinecek kişi (fotoğraflar silinmez):',people,0,False)
-        if ok and QMessageBox.question(page,'Kişi kaydını sil','Bu kişinin yüz örnekleri silinsin mi? Onayladığınız gruplar korunur.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes:
+        person,ok=tr_dialogs.get_item(page,'Kişi kaydını sil','Silinecek kişi (fotoğraflar silinmez):',people,0,False)
+        if ok and tr_dialogs.ask_yes_no(page,'Kişi kaydını sil','Bu kişinin yüz örnekleri silinsin mi? Onayladığınız gruplar korunur.'):
             faces.forget(archive,person)
             page.status.setText('Kişi kaydı silindi. Otomatik önerileri güncellemek için Yüzleri Eşleştir düğmesine basın.')
         return
     role=list(faces.ROLES)[choices.index(choice)]
     person=role
     if role in ('family','friends'):
-        person,ok=QInputDialog.getText(page,'Kişiye isim ver','Bu kişiye vereceğiniz isim (ör. Anne veya Ayşe):')
+        person,ok=tr_dialogs.get_text(page,'Kişiye isim ver','Bu kişiye vereceğiniz isim (ör. Anne veya Ayşe):')
         if not ok or not person.strip(): return
         person=role+':'+person.strip()
     paths,_=QFileDialog.getOpenFileNames(page,'Bu kişinin tek başına ve net göründüğü örnekleri seçin','','Fotoğraflar (*.jpg *.jpeg *.png *.webp *.bmp);;Tüm dosyalar (*)')

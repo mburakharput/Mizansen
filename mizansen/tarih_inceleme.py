@@ -277,11 +277,12 @@ class DateReviewPage(QWidget):
             return
         selected_date = self.date_input.date()
         date_text = selected_date.toString('yyyy-MM-dd')
-        answer = QMessageBox.question(
+        from .tr_dialogs import ask_yes_no
+        if not ask_yes_no(
             self, 'Tarih Onayı',
-            f"{record['name']} için {date_text} tarihi katalogda onaylansın mı?\n\nAsıl dosya değişmeyecektir."
-        )
-        if answer != QMessageBox.StandardButton.Yes:
+            f"{record['name']} için {date_text} tarihi katalogda onaylansın mı?\n\nAsıl dosya değişmeyecektir.",
+            default_no=False,
+        ):
             return
         with database.connect() as db:
             db.execute('''
@@ -300,8 +301,8 @@ class DateReviewPage(QWidget):
         record = self.current_record()
         if not record or not record['approved']:
             return
-        answer = QMessageBox.question(self, 'Onayı Kaldır', 'Bu katalog tarih onayı kaldırılsın mı?')
-        if answer != QMessageBox.StandardButton.Yes:
+        from .tr_dialogs import ask_yes_no
+        if not ask_yes_no(self, 'Onayı Kaldır', 'Bu katalog tarih onayı kaldırılsın mı?'):
             return
         with database.connect() as db:
             db.execute('DELETE FROM date_reviews WHERE archive_id = ? AND drive_id = ?', (record['archive_id'], record['id']))

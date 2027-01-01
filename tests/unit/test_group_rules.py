@@ -7,8 +7,10 @@ from mizansen.group_rules import (
     delete_custom_group,
     expand_group_codes,
     load_custom_groups,
+    load_group_order,
     load_hierarchy,
     parent_of,
+    reorder_group,
     rollup_members,
     set_parent_group,
 )
@@ -60,6 +62,21 @@ class GroupRulesTests(unittest.TestCase):
             self.assertTrue(delete_custom_group(code, path=p))
             self.assertNotIn(code, load_custom_groups(p))
             self.assertIsNone(parent_of(code, load_hierarchy(p)))
+
+    def test_reorder_siblings_and_roots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'h.json'
+            h = load_hierarchy(p)
+            self.assertEqual(h['family'], ['mother', 'father', 'child', 'sibling', 'relative'])
+            ok = reorder_group('sibling', 'mother', place_after=False, path=p)
+            self.assertTrue(ok)
+            self.assertEqual(load_hierarchy(p)['family'][0], 'sibling')
+
+            ok = reorder_group('documents', 'scenery', place_after=True,
+                               current_order=['screenshots', 'documents', 'memes', 'scenery'], path=p)
+            self.assertTrue(ok)
+            order = load_group_order(p)
+            self.assertGreater(order.index('documents'), order.index('scenery'))
 
 
 if __name__ == '__main__':

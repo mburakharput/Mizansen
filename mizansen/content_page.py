@@ -6,7 +6,8 @@ from pathlib import Path
 from PySide6.QtCore import Qt,QSize,QUrl,QTimer
 from PySide6.QtGui import QIcon,QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
-    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QInputDialog,QLineEdit)
+    QListWidget,QListWidgetItem,QSplitter,QMessageBox,QFileDialog,QLineEdit,QAbstractItemView)
+from . import tr_dialogs
 from . import content_engine as engine
 from . import database
 from . import face_ui
@@ -14,6 +15,40 @@ from .catalog_search import normalized
 from .review_filter import filter_review_rows, build_review_search_index
 from .review_group_cache import build_group_cache, cached_group_members
 from .sorting_page import Job
+
+
+class _GroupListWidget(QListWidget):
+    def __init__(self, on_reorder, parent=None):
+        super().__init__(parent)
+        self._on_reorder = on_reorder
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+
+    def dropEvent(self, event):
+        source = self.currentItem()
+        target = self.itemAt(event.position().toPoint())
+        if source is None or target is None or source is target:
+            event.ignore()
+            return
+        src_code = source.data(Qt.ItemDataRole.UserRole)
+        dst_code = target.data(Qt.ItemDataRole.UserRole)
+        if not src_code or not dst_code or src_code == dst_code:
+            event.ignore()
+            return
+        pos = self.dropIndicatorPosition()
+        if pos == QAbstractItemView.DropIndicatorPosition.BelowItem:
+            place_after = True
+        elif pos == QAbstractItemView.DropIndicatorPosition.AboveItem:
+            place_after = False
+        else:
+            rect = self.visualItemRect(target)
+            place_after = event.position().toPoint().y() >= rect.center().y()
+        event.accept()
+        if self._on_reorder:
+            self._on_reorder(src_code, dst_code, place_after)
 
 
 class ContentPage(QWidget):
@@ -74,7 +109,7 @@ class ContentPage(QWidget):
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
         splitter=QSplitter(Qt.Orientation.Horizontal)
-        self.groups=QListWidget()
+        self.groups=_GroupListWidget(self._reorder_group)
         self.groups.setMinimumWidth(235)
         self.groups.setMaximumWidth(300)
         self.groups.setSpacing(2)
@@ -82,7 +117,7 @@ class ContentPage(QWidget):
         self._group_hierarchy=None
         self.groups.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.groups.customContextMenuRequested.connect(self._show_group_context_menu)
-        self.groups.setToolTip('Bir grubu başka bir grubun altına eklemek için sağ tıklayın.')
+        self.groups.setToolTip('Sıralamak için tutup aşağı/yukarı sürükleyin. Alt grup yapmak veya yeni grup eklemek için sağ tıklayın.')
         self.groups.currentItemChanged.connect(self.choose_group)
         self.groups.itemClicked.connect(self._on_group_item_clicked)
         splitter.addWidget(self.groups)
@@ -239,8 +274,10 @@ class ContentPage(QWidget):
         self.group_cache=build_group_cache(self.items,engine.GROUPS,engine.group_members)
         self.review_search_index={code:build_review_search_index(rows)
                                   for code,rows in self.group_cache.items()}
-        from .group_rules import load_custom_groups, load_hierarchy, parent_of, rollup_members
+        from .group_rules import load_custom_groups, load_group_order, load_hierarchy, parent_of, rollup_members
         self._group_hierarchy=load_hierarchy()
+        saved_order=load_group_order()
+        order_pos={c:i for i,c in enumerate(saved_order)}
         custom_groups=load_custom_groups()
         # Sync custom groups into engine.GROUPS so every dropdown/handler sees them
         for c_code in list(engine.GROUPS.keys()):
@@ -276,7 +313,10 @@ class ContentPage(QWidget):
         primary_roots=[c for c in roots if c in ('people','self','spouse','couple','family','friends','mixed','other_people')]
         detached_people=[c for c in roots if c in ('mother','father','child','sibling','relative')]
         other_roots=[c for c in roots if c not in primary_roots and c not in detached_people]
-        for code in primary_roots + detached_people + other_roots:
+        combined_roots=primary_roots + detached_people + other_roots
+        default_pos={c:i for i,c in enumerate(combined_roots)}
+        combined_roots.sort(key=lambda c: (0, order_pos[c]) if c in order_pos else (1, default_pos[c]))
+        for code in combined_roots:
             _append(code,0)
         for code in all_codes:
             _append(code,0)
@@ -339,11 +379,16 @@ class ContentPage(QWidget):
                 rm.triggered.connect(lambda _checked=False,c=code: self._delete_custom_subgroup(c))
         menu.exec(self.groups.viewport().mapToGlobal(pos))
 
+    def _reorder_group(self,source_code,target_code,place_after=False):
+        from .group_rules import reorder_group
+        current_order=[self.groups.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.groups.count())]
+        if reorder_group(source_code,target_code,place_after=place_after,current_order=current_order):
+            self.reload()
+
     def _create_custom_subgroup(self,parent_code):
-        from PySide6.QtWidgets import QInputDialog
         from .group_rules import add_custom_group
         from .toast import show_toast
-        name,ok=QInputDialog.getText(
+        name,ok=tr_dialogs.get_text(
             self,
             'Yeni Grup Ekle',
             f"'{engine.GROUPS.get(parent_code,parent_code)}' altına eklenecek grup adı:",
@@ -707,7 +752,7 @@ class ContentPage(QWidget):
         self.status.setText('Çöp kutusu işlem durumları güncellendi.')
 
     def open_trash(self):
-        choice,ok=QInputDialog.getItem(self,'Çöp kutusu','Açılacak çöp kutusu:',['Mizansen Yerel Çöp Kutusu','Windows Geri Dönüşüm Kutusu','Google Drive Çöp Kutusu'],0,False)
+        choice,ok=tr_dialogs.get_item(self,'Çöp kutusu','Açılacak çöp kutusu:',['Mizansen Yerel Çöp Kutusu','Windows Geri Dönüşüm Kutusu','Google Drive Çöp Kutusu'],0,False)
         if ok:
             if choice.startswith('Windows'):
                 os.startfile('shell:RecycleBinFolder')
@@ -718,7 +763,7 @@ class ContentPage(QWidget):
                 if not roots:
                     QMessageBox.information(self,'Çöp kutusu','Henüz bir Mizansen yerel çöp kutusu oluşturulmadı.')
                     return
-                name,selected=QInputDialog.getItem(self,'Arşiv seç','Çöp kutusu açılacak arşiv:',[a[1] for a in roots],0,False)
+                name,selected=tr_dialogs.get_item(self,'Arşiv seç','Çöp kutusu açılacak arşiv:',[a[1] for a in roots],0,False)
                 if selected:
                     archive=next(a for a in roots if a[1]==name)
                     QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(archive[3])/engine.LOCAL_TRASH)))

@@ -172,6 +172,8 @@ class _RenameClustersDialog(QDialog):
             self.inputs[info['label']] = edit
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        from .tr_dialogs import localize_button_box
+        localize_button_box(buttons, ok_text='Kaydet', cancel_text='İptal')
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay.addWidget(buttons)

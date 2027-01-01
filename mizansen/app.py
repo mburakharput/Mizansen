@@ -14,6 +14,8 @@ def main():
     from .windows_identity import configure_windows_identity
     configure_windows_identity()
     app = QApplication(sys.argv)
+    from .tr_dialogs import install_qt_translator
+    install_qt_translator(app)
     app.setStyle('Fusion')
     app.setApplicationName('Mizansen')
     app.setOrganizationName('Mizansen')

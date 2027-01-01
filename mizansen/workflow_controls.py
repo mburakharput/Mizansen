@@ -101,7 +101,8 @@ class WorkflowControls(QObject):
               'Bu düğme dosya taşımaz ve silmez. Klasörlemeyi henüz uygulamadıysanız dosyalar mevcut yerlerinde kalır. '
               'Kaynakta yeni fotoğraf geldiğinde klasör yeniden görünür. Google Drive için kaynak listesinin yenilenmesi gerekir.\n\n'
               'Kaydı Tamamlananları göster seçeneğiyle tekrar açabilirsiniz.')
-        if QMessageBox.question(self.window,'Bu klasörle işiniz bitti mi?',text,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes: return
+        from .tr_dialogs import ask_yes_no
+        if not ask_yes_no(self.window,'Bu klasörle işiniz bitti mi?',text): return
         def action(cancel,progress):
             archive_workflow.mark_finished(archive,cancel)
             return archive_workflow.inspect(database.list_archives(),cancel)

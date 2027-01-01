@@ -12,6 +12,15 @@ datas = [
 if (ROOT / 'tools').is_dir():
     datas.append((str(ROOT / 'tools'), 'tools'))
 
+try:
+    import PySide6
+    _tr_dir = Path(PySide6.__file__).resolve().parent / 'translations'
+    for _qm in ('qtbase_tr.qm', 'qt_tr.qm'):
+        if (_tr_dir / _qm).is_file():
+            datas.append((str(_tr_dir / _qm), 'translations'))
+except Exception:
+    pass
+
 hiddenimports = [
     'PySide6.QtMultimedia',
     'PySide6.QtMultimediaWidgets',
